@@ -169,6 +169,14 @@ export function Sidebar({ email, role, studentEnrollmentRestricted = false }: Si
             Horarios de práctica
           </SidebarLink>
           <SidebarLink
+            href="/admin/certificados"
+            active={pathname.startsWith("/admin/certificados")}
+            section="exams"
+            onClick={closeDrawer}
+          >
+            Certificados
+          </SidebarLink>
+          <SidebarLink
             href="/admin/seguridad"
             active={pathname.startsWith("/admin/seguridad")}
             section="security"
@@ -197,6 +205,14 @@ export function Sidebar({ email, role, studentEnrollmentRestricted = false }: Si
             onClick={closeDrawer}
           >
             Mi inscripción
+          </SidebarLink>
+          <SidebarLink
+            href="/student/certificado"
+            active={pathname === "/student/certificado"}
+            section="exams"
+            onClick={closeDrawer}
+          >
+            Mi certificado
           </SidebarLink>
           {studentEnrollmentRestricted ? (
             <SidebarLink

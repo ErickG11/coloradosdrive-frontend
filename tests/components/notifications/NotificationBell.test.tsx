@@ -66,6 +66,19 @@ describe("NotificationBell", () => {
   });
   afterEach(() => vi.useRealTimers());
 
+  it("abre Mi certificado al pulsar el aviso de emisión", async () => {
+    const certificate = notice({
+      tipo: "certificado_emitido",
+      titulo: "Certificado disponible",
+      practiceSlotId: null,
+    });
+    get.mockResolvedValue(page([certificate, second]));
+    patch.mockResolvedValue({ ...certificate, readAt: "2026-10-27T19:45:00Z" });
+    const { user } = await open();
+    await user.click(screen.getByRole("button", { name: /Certificado disponible/ }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/student/certificado"));
+  });
+
   it("consulta al montar y muestra el contador en el nombre accesible", async () => {
     render(<NotificationBell role="estudiante" />);
     expect(
