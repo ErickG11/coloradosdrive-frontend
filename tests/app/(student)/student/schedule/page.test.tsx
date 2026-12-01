@@ -56,16 +56,16 @@ interface MockChannel {
 }
 
 function createMockChannel(): MockChannel {
-  const listeners = new Map<string, (arg: { payload: unknown }) => void>();
+  const listeners = new Map<string, (arg: { event: string; payload: unknown }) => void>();
   const channel = {
     on: vi.fn(
-      (_type: string, filter: { event: string }, cb: (arg: { payload: unknown }) => void) => {
+      (_type: string, filter: { event: string }, cb: (arg: { event: string; payload: unknown }) => void) => {
         listeners.set(filter.event, cb);
         return channel;
       },
     ),
     subscribe: vi.fn().mockReturnThis(),
-    emit: (event: string, payload: unknown) => listeners.get(event)?.({ payload }),
+    emit: (event: string, payload: unknown) => (listeners.get(event) ?? listeners.get("*"))?.({ event, payload }),
   };
   return channel as unknown as MockChannel;
 }
