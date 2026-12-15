@@ -22,6 +22,7 @@ export const MAX_VISIBLE_TOASTS = 3;
 interface ToastItem {
   id: number;
   message: string;
+  tone: "success" | "error";
   action?: ToastAction;
 }
 
@@ -31,13 +32,14 @@ export interface ToastAction {
 }
 
 export interface ToastApi {
+  error: (message: string) => void;
   success: (message: string, options?: { action?: ToastAction }) => void;
 }
 
 const ToastContext = createContext<ToastApi | null>(null);
 
 // Sin proveedor (una pantalla aislada en una prueba) el aviso se ignora en silencio.
-const NOOP_TOAST: ToastApi = { success: () => undefined };
+const NOOP_TOAST: ToastApi = { success: () => undefined, error: () => undefined };
 
 export function useToast(): ToastApi {
   return useContext(ToastContext) ?? NOOP_TOAST;
@@ -100,9 +102,14 @@ function ToastCard({ item, onClose }: { item: ToastItem; onClose: () => void }) 
       onKeyDown={(event) => {
         if (event.key === "Escape") onClose();
       }}
-      className="toast-enter pointer-events-auto flex items-start gap-3 rounded-md border border-status-success bg-status-success-bg px-4 py-3 text-sm text-status-success shadow-elevated"
+      role={item.tone === "error" ? "alert" : undefined}
+      className={`toast-enter pointer-events-auto flex items-start gap-3 rounded-md border px-4 py-3 text-sm shadow-elevated ${item.tone === "error" ? "border-status-error bg-status-error-bg text-status-error" : "border-status-success bg-status-success-bg text-status-success"}`}
     >
-      <CheckIcon className="mt-0.5 h-5 w-5 shrink-0" />
+      {item.tone === "error" ? (
+        <XIcon className="mt-0.5 h-5 w-5 shrink-0" />
+      ) : (
+        <CheckIcon className="mt-0.5 h-5 w-5 shrink-0" />
+      )}
       <p className="min-w-0 flex-1 break-words">{item.message}</p>
       {item.action ? (
         <Link
@@ -137,11 +144,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const success = useCallback((message: string, options?: { action?: ToastAction }) => {
     const id = nextId.current++;
     setToasts((current) =>
-      [...current, { id, message, action: options?.action }].slice(-MAX_VISIBLE_TOASTS),
+      [...current, { id, message, tone: "success" as const, action: options?.action }].slice(
+        -MAX_VISIBLE_TOASTS,
+      ),
     );
   }, []);
 
-  const api = useMemo<ToastApi>(() => ({ success }), [success]);
+  const error = useCallback((message: string) => {
+    const id = nextId.current++;
+    setToasts((current) =>
+      [...current, { id, message, tone: "error" as const }].slice(-MAX_VISIBLE_TOASTS),
+    );
+  }, []);
+  const api = useMemo<ToastApi>(() => ({ success, error }), [success, error]);
 
   return (
     <ToastContext.Provider value={api}>

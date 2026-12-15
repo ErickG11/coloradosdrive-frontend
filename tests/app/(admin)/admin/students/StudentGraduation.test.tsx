@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { StudentDetail, StudentProfile } from "@/app/(admin)/admin/students/StudentDetail";
 import { StudentSchedule } from "@/app/(admin)/admin/students/StudentSchedule";
 import { StudentGraduation } from "@/app/(admin)/admin/students/StudentGraduation";
-import { graduationStudent } from "@/tests/fixtures/studentGraduation";
+import { graduationEligibility, graduationStudent } from "@/tests/fixtures/studentGraduation";
 import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 vi.mock("@/lib/api/client", () => ({ api: { get: vi.fn(), post: vi.fn(), patch: vi.fn() } }));
@@ -14,11 +14,13 @@ vi.mock("next/navigation", () => ({
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(api.get).mockImplementation(async (path: string) =>
-    path === "/admin/estudiantes/" + graduationStudent.id
-      ? graduationStudent
-      : path.includes("/practice-slots/blocks/admin-absences")
-        ? []
-        : { enrollments: [] },
+    path.includes("/admin/certificates/eligibility/")
+      ? graduationEligibility
+      : path === "/admin/estudiantes/" + graduationStudent.id
+        ? graduationStudent
+        : path.includes("/practice-slots/blocks/admin-absences")
+          ? []
+          : { enrollments: [] },
   );
 });
 /** La ficha pide aparte faltas y acceso a matrículas; aquí solo importa el GET de la ficha. */

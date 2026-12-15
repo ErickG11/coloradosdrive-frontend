@@ -37,7 +37,7 @@ const ranking: InstructorRatingList = {
       label: "sin calificaciones",
     },
   ],
-  total: 13,
+  total: 3,
   page: 1,
   pageSize: 10,
 };
@@ -74,38 +74,33 @@ describe("Ranking administrativo de calificaciones", () => {
   it("conserva el orden del backend, muestra promedio, cantidad, inactividad y pocas respuestas", async () => {
     render(<InstructorRatings />);
     expect(screen.getByRole("status")).toHaveTextContent("Cargando ranking");
-    const table = await screen.findByRole("table");
-    const rows = within(table).getAllByRole("row").slice(1);
-    expect(rows.map((row) => within(row).getByRole("button").textContent)).toEqual([
-      "Zulma",
-      "Ana",
-      "Carlos",
-    ]);
-    expect(rows.map((row) => within(row).getByRole("rowheader").textContent)).toEqual([
-      "1",
-      "2",
-      "3",
-    ]);
-    expect(rows[0]).toHaveTextContent("4,25 / 5");
-    expect(rows[0]).toHaveTextContent("4 calificaciones");
-    expect(rows[1]).toHaveTextContent("Inactivo");
-    expect(rows[1]).toHaveTextContent("Pocas calificaciones");
-    expect(rows[2]).toHaveTextContent("Sin calificaciones");
-    expect(rows[2]).not.toHaveTextContent("0,00 / 5");
+    const podium = await screen.findByRole("region", { name: "Podio de instructores" });
+    const first = within(podium).getByRole("button", { name: "Zulma" });
+    expect(first).toHaveAccessibleDescription("Puesto 1. 4,25 de 5 estrellas. 4 calificaciones.");
+    const few = screen.getByRole("region", { name: "Aún con pocas calificaciones" });
+    const ana = within(few).getByRole("button", { name: "Ana" });
+    expect(ana).toHaveTextContent("Inactivo");
+    expect(ana).toHaveTextContent("1 de 3");
+    const carlos = within(
+      screen.getByRole("region", { name: "Instructores por evaluar" }),
+    ).getByRole("button", { name: "Carlos" });
+    expect(carlos).toHaveAccessibleDescription("Sin calificaciones");
   });
 
   it("pagina el ranking y mantiene la posición global", async () => {
     const user = userEvent.setup();
-    get.mockImplementation(async (path) =>
-      path.includes("page=2") ? { ...ranking, page: 2, items: [ranking.items[2]] } : ranking,
-    );
+    const items = Array.from({ length: 14 }, (_, index) => ({
+      ...ranking.items[0],
+      instructorId: String(index + 1),
+      instructorName: `Instructor ${index + 1}`,
+    }));
+    get.mockResolvedValue({ ...ranking, items, total: items.length, pageSize: 100 });
     render(<InstructorRatings />);
-    await screen.findByRole("table");
-    await user.click(screen.getByRole("button", { name: "Siguiente" }));
-    await waitFor(() =>
-      expect(get).toHaveBeenCalledWith("/admin/instructor-ratings?page=2&pageSize=10"),
-    );
-    expect(await screen.findByRole("rowheader", { name: "11" })).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Siguiente" }));
+    expect(
+      await screen.findByRole("button", { name: "Instructor 14" }),
+    ).toHaveAccessibleDescription(/^Puesto 14\./);
+    expect(screen.getByRole("button", { name: "Instructor 1" })).toBeInTheDocument();
   });
 
   it("abre el detalle por teclado, muestra el desglose completo y solo puntuación/comentario", async () => {
@@ -170,7 +165,7 @@ describe("Ranking administrativo de calificaciones", () => {
     expect(dialog.queryByText("Explica con paciencia")).not.toBeInTheDocument();
   });
 
-  it("sin respuestas conserva las cinco barras en cero y no inventa promedio", async () => {
+  it("sin respuestas muestra el estado vacío sin barras ni paginación", async () => {
     const user = userEvent.setup();
     get.mockImplementation(async (path) =>
       path.startsWith("/admin/instructor-ratings?")
@@ -194,12 +189,9 @@ describe("Ranking administrativo de calificaciones", () => {
     await user.click(await screen.findByRole("button", { name: "Carlos" }));
     const dialog = within(await screen.findByRole("dialog"));
     await dialog.findByText("Este instructor aún no tiene respuestas vigentes.");
-    expect(dialog.getAllByRole("meter")).toHaveLength(5);
-    dialog.getAllByRole("meter").forEach((bar) => {
-      expect(bar).toHaveAttribute("aria-valuenow", "0");
-      expect(bar).toHaveAttribute("aria-valuetext", "0 calificaciones, 0%");
-    });
-    expect(dialog.queryByText("0,00 / 5")).not.toBeInTheDocument();
+    expect(dialog.queryByRole("meter")).not.toBeInTheDocument();
+    expect(dialog.queryByRole("navigation")).not.toBeInTheDocument();
+    expect(dialog.queryByLabelText(/de 5 estrellas/)).not.toBeInTheDocument();
   });
 
   it("muestra ranking vacío", async () => {

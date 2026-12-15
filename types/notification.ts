@@ -1,4 +1,5 @@
 export type NotificationType =
+  | "certificado_emitido"
   | "contenido_habilitado"
   | "examen_habilitado"
   | "intento_extra"

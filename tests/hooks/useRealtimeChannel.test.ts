@@ -1,252 +1,212 @@
-import { renderHook, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-vi.mock("@/lib/supabase/client", () => ({
-  createClient: vi.fn(),
-}));
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useRealtimeChannel } from "@/hooks/useRealtimeChannel";
 import { createClient } from "@/lib/supabase/client";
 
-const mockedCreateClient = vi.mocked(createClient);
+vi.mock("@/lib/supabase/client", () => ({ createClient: vi.fn() }));
 
-type SubscribeCallback = (status: string, err?: Error) => void;
+type StatusCallback = (status: string) => void;
+type Broadcast = { event: string; payload: unknown };
 
-interface MockChannel {
-  on: ReturnType<typeof vi.fn>;
-  subscribe: ReturnType<typeof vi.fn>;
-  emit: (event: string, payload: unknown) => void;
-  triggerSubscribeStatus: (status: string, err?: Error) => void;
-}
-
-function createMockChannel(): MockChannel {
-  const listeners = new Map<string, (arg: { payload: unknown }) => void>();
-  let subscribeCallback: SubscribeCallback | undefined;
-  const channel = {
-    on: vi.fn(
-      (_type: string, filter: { event: string }, cb: (arg: { payload: unknown }) => void) => {
-        listeners.set(filter.event, cb);
-        return channel;
-      },
-    ),
-    subscribe: vi.fn((cb?: SubscribeCallback) => {
-      subscribeCallback = cb;
-      return channel;
-    }),
-    emit: (event: string, payload: unknown) => listeners.get(event)?.({ payload }),
-    triggerSubscribeStatus: (status: string, err?: Error) => subscribeCallback?.(status, err),
-  };
-  return channel as unknown as MockChannel;
-}
-
-// Por defecto simula una sesión ya activa con el token aplicado de
-// inmediato - así los tests que no les importa el flujo de auth (la
-// mayoría, ya escritos antes de esa validación) no tienen que preocuparse
-// por él.
-function mockClientWith(
-  channel: MockChannel | (() => MockChannel),
-  session: { access_token: string } | null = { access_token: "test-access-token" },
-) {
-  const removeChannel = vi.fn();
-  const channelFactory =
-    typeof channel === "function" ? vi.fn(channel) : vi.fn().mockReturnValue(channel);
-  const getSession = vi.fn().mockResolvedValue({ data: { session } });
+function setup(session: { access_token: string } | null = { access_token: "fixture" }) {
+  const instances: ReturnType<typeof makeChannel>[] = [];
+  function makeChannel() {
+    let status: StatusCallback = () => undefined;
+    let broadcast: (value: Broadcast) => void = () => undefined;
+    return {
+      on: vi.fn((_type, _event, callback: typeof broadcast) => {
+        broadcast = callback;
+      }),
+      subscribe: vi.fn((callback: StatusCallback) => {
+        status = callback;
+      }),
+      status: (value: string) => status(value),
+      emit: (event: string, payload: unknown) => broadcast({ event, payload }),
+    };
+  }
+  const channel = vi.fn(() => {
+    const instance = makeChannel();
+    instances.push(instance);
+    return instance;
+  });
+  const getSession = vi.fn().mockResolvedValue({ data: { session }, error: null });
   const setAuth = vi.fn().mockResolvedValue(undefined);
-  mockedCreateClient.mockReturnValue({
-    channel: channelFactory,
+  const removeChannel = vi.fn(async (instance: ReturnType<typeof makeChannel>) => {
+    instance.status("CLOSED");
+    return "ok";
+  });
+  vi.mocked(createClient).mockReturnValue({
+    channel,
     removeChannel,
     auth: { getSession },
     realtime: { setAuth },
   } as unknown as ReturnType<typeof createClient>);
-  return { channelFactory, removeChannel, getSession, setAuth };
+  return { channel, instances, getSession, setAuth, removeChannel };
+}
+
+const topic = "user-fixture-notifications";
+const empty = () => ({ "notifications-updated": vi.fn() });
+async function advance(ms: number) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
 }
 
 describe("useRealtimeChannel", () => {
-  beforeEach(() => {
-    mockedCreateClient.mockReset();
+  beforeEach(() => vi.resetAllMocks());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
   });
 
-  it("no crea ningún cliente ni canal si channelName es null", () => {
-    renderHook(() => useRealtimeChannel(null, { "slot-released": vi.fn() }));
-
-    expect(mockedCreateClient).not.toHaveBeenCalled();
+  it("no inicia una conexión sin topic", () => {
+    renderHook(() => useRealtimeChannel(null, empty()));
+    expect(createClient).not.toHaveBeenCalled();
   });
 
-  it("invoca el handler correspondiente al evento recibido", () => {
-    const channel = createMockChannel();
-    mockClientWith(channel);
-    const onSlotReleased = vi.fn();
-
-    renderHook(() =>
-      useRealtimeChannel("cohort-1-practice-slots", { "slot-released": onSlotReleased }),
+  it("espera aplicar el JWT vigente antes de suscribir el canal privado", async () => {
+    const h = setup();
+    let applied!: () => void;
+    h.setAuth.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          applied = resolve;
+        }),
     );
-
-    channel.emit("slot-released", { slotId: "abc", scheduledAt: "2026-01-01T10:00:00Z" });
-
-    expect(onSlotReleased).toHaveBeenCalledWith({
-      slotId: "abc",
-      scheduledAt: "2026-01-01T10:00:00Z",
-    });
+    renderHook(() => useRealtimeChannel(topic, empty()));
+    await waitFor(() => expect(h.setAuth).toHaveBeenCalledWith());
+    expect(h.channel).not.toHaveBeenCalled();
+    applied();
+    await waitFor(() => expect(h.instances[0].subscribe).toHaveBeenCalledOnce());
+    expect(h.channel).toHaveBeenCalledWith(topic, { config: { private: true } });
   });
 
-  it("invoca siempre la versión más reciente del handler sin reabrir el canal en cada render", () => {
-    const channel = createMockChannel();
-    const { channelFactory } = mockClientWith(channel);
+  it("comparte topic, usa los handlers más recientes y solo cierra al salir el último consumidor", async () => {
+    const h = setup();
+    const first = vi.fn();
+    const next = vi.fn();
+    const other = vi.fn();
+    const a = renderHook(({ handler }) => useRealtimeChannel(topic, { updated: handler }), {
+      initialProps: { handler: first },
+    });
+    const b = renderHook(() => useRealtimeChannel(topic, { updated: other }));
+    await waitFor(() => expect(h.channel).toHaveBeenCalledOnce());
+    a.rerender({ handler: next });
+    h.instances[0].emit("unexpected", "IGNORADO");
+    h.instances[0].emit("updated", "uno");
+    expect(first).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledExactlyOnceWith("uno");
+    expect(other).toHaveBeenCalledExactlyOnceWith("uno");
+    a.unmount();
+    expect(h.removeChannel).not.toHaveBeenCalled();
+    h.instances[0].emit("updated", "dos");
+    expect(next).toHaveBeenCalledOnce();
+    expect(other).toHaveBeenLastCalledWith("dos");
+    b.unmount();
+    expect(h.removeChannel).toHaveBeenCalledExactlyOnceWith(h.instances[0]);
+  });
 
-    const firstHandler = vi.fn();
-    const { rerender } = renderHook(
-      ({ handler }) => useRealtimeChannel("cohort-1-practice-slots", { "slot-released": handler }),
-      { initialProps: { handler: firstHandler } },
+  it("cierra el canal anterior al cambiar de topic", async () => {
+    const h = setup();
+    const hook = renderHook(({ name }) => useRealtimeChannel(name, empty()), {
+      initialProps: { name: topic },
+    });
+    await waitFor(() => expect(h.channel).toHaveBeenCalledOnce());
+    hook.rerender({ name: "user-other-notifications" });
+    await waitFor(() => expect(h.channel).toHaveBeenCalledTimes(2));
+    expect(h.removeChannel).toHaveBeenCalledExactlyOnceWith(h.instances[0]);
+  });
+
+  it("distingue errores, timeout y cierre con 4 reintentos sin bucle y sin console.error", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("NODE_ENV", "development");
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const h = setup();
+    renderHook(() => useRealtimeChannel(topic, empty()));
+    await advance(0);
+    const statuses = ["CHANNEL_ERROR", "TIMED_OUT", "CLOSED", "CHANNEL_ERROR"];
+    for (const [i, delay] of [1000, 2000, 4000, 8000].entries()) {
+      h.instances[i].status(statuses[i]);
+      h.instances[i].status("CHANNEL_ERROR");
+      await advance(delay - 1);
+      expect(h.channel).toHaveBeenCalledTimes(i + 1);
+      await advance(1);
+      expect(h.channel).toHaveBeenCalledTimes(i + 2);
+    }
+    h.instances[4].status("TIMED_OUT");
+    await advance(120_000);
+    expect(h.channel).toHaveBeenCalledTimes(5);
+    expect(h.removeChannel).toHaveBeenCalledTimes(5);
+    expect(warning.mock.calls.flat().join(" ")).toContain("CHANNEL_ERROR");
+    expect(warning.mock.calls.flat().join(" ")).not.toContain(topic);
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("reinicia el backoff al recuperar el canal y cancela el siguiente intento al desmontar", async () => {
+    vi.useFakeTimers();
+    const h = setup();
+    const hook = renderHook(() => useRealtimeChannel(topic, empty()));
+    await advance(0);
+    h.instances[0].status("CHANNEL_ERROR");
+    await advance(1000);
+    h.instances[1].status("SUBSCRIBED");
+    h.instances[1].status("TIMED_OUT");
+    await advance(1000);
+    expect(h.channel).toHaveBeenCalledTimes(3);
+    h.instances[2].status("CHANNEL_ERROR");
+    hook.unmount();
+    await advance(120_000);
+    expect(h.channel).toHaveBeenCalledTimes(3);
+  });
+
+  it("espera retirar el canal anterior antes de reutilizar el mismo topic", async () => {
+    vi.useFakeTimers();
+    const h = setup();
+    let removed!: (value: string) => void;
+    h.removeChannel.mockImplementationOnce(
+      () =>
+        new Promise<string>((resolve) => {
+          removed = resolve;
+        }),
     );
-
-    const secondHandler = vi.fn();
-    rerender({ handler: secondHandler });
-
-    channel.emit("slot-released", { slotId: "abc" });
-
-    expect(firstHandler).not.toHaveBeenCalled();
-    expect(secondHandler).toHaveBeenCalledWith({ slotId: "abc" });
-    // Mismo canal durante ambos renders: no se creó uno nuevo por el
-    // cambio de identidad de la función handler.
-    expect(channelFactory).toHaveBeenCalledTimes(1);
+    renderHook(() => useRealtimeChannel(topic, empty()));
+    await advance(0);
+    h.instances[0].status("CHANNEL_ERROR");
+    await advance(1000);
+    expect(h.channel).toHaveBeenCalledOnce();
+    removed("ok");
+    await advance(0);
+    expect(h.channel).toHaveBeenCalledTimes(2);
   });
 
-  it("se desuscribe (removeChannel) al desmontar", () => {
-    const channel = createMockChannel();
-    const { removeChannel } = mockClientWith(channel);
+  it("sin sesión no intenta unir el canal ni genera errores en producción", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("NODE_ENV", "production");
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const h = setup(null);
+    renderHook(() => useRealtimeChannel(topic, empty()));
+    await advance(120_000);
+    expect(h.getSession).toHaveBeenCalledOnce();
+    expect(h.channel).not.toHaveBeenCalled();
+    expect(warning).not.toHaveBeenCalled();
+  });
 
-    const { unmount } = renderHook(() =>
-      useRealtimeChannel("cohort-1-practice-slots", { "slot-released": vi.fn() }),
+  it("si la sesión llega después del desmontaje no crea el canal", async () => {
+    const h = setup();
+    let finish!: (value: unknown) => void;
+    h.getSession.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
     );
-
-    unmount();
-
-    expect(removeChannel).toHaveBeenCalledWith(channel);
-  });
-
-  it("se desuscribe del canal anterior y abre uno nuevo cuando cambia channelName", () => {
-    const channelA = createMockChannel();
-    const channelB = createMockChannel();
-    let call = 0;
-    const { removeChannel } = mockClientWith(() => (call++ === 0 ? channelA : channelB));
-
-    const { rerender } = renderHook(
-      ({ name }: { name: string }) => useRealtimeChannel(name, { "slot-released": vi.fn() }),
-      { initialProps: { name: "cohort-1-practice-slots" } },
-    );
-
-    rerender({ name: "cohort-2-practice-slots" });
-
-    expect(removeChannel).toHaveBeenCalledWith(channelA);
-  });
-
-  describe("sesión de Supabase Auth antes de suscribirse", () => {
-    it("espera la sesión y aplica el JWT a realtime (setAuth) ANTES de llamar a subscribe()", async () => {
-      const channel = createMockChannel();
-      const { getSession, setAuth } = mockClientWith(channel);
-
-      renderHook(() => useRealtimeChannel("cohort-1-practice-slots", { "slot-released": vi.fn() }));
-
-      await waitFor(() => {
-        expect(channel.subscribe).toHaveBeenCalled();
-      });
-
-      expect(getSession).toHaveBeenCalled();
-      expect(setAuth).toHaveBeenCalledWith("test-access-token");
-      // Orden: setAuth debe resolverse antes de que se llame a subscribe,
-      // no solo "en algún momento" - si no, el join puede salir sin el JWT
-      // aplicado todavía.
-      const setAuthOrder = setAuth.mock.invocationCallOrder[0];
-      const subscribeOrder = channel.subscribe.mock.invocationCallOrder[0];
-      expect(setAuthOrder).toBeLessThan(subscribeOrder);
-    });
-
-    it("si no hay sesión activa, nunca llama a subscribe() y loguea un error claro", async () => {
-      const channel = createMockChannel();
-      mockClientWith(channel, null);
-      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
-
-      renderHook(() => useRealtimeChannel("cohort-1-practice-slots", { "slot-released": vi.fn() }));
-
-      await waitFor(() => {
-        expect(errorSpy).toHaveBeenCalled();
-      });
-
-      expect(channel.subscribe).not.toHaveBeenCalled();
-      expect(errorSpy.mock.calls[0][0]).toContain("cohort-1-practice-slots");
-
-      errorSpy.mockRestore();
-    });
-
-    it("no se suscribe si el efecto ya se limpió (unmount) mientras la sesión seguía resolviéndose", async () => {
-      const channel = createMockChannel();
-      let resolveSession!: (value: { data: { session: { access_token: string } | null } }) => void;
-      const getSession = vi.fn(
-        () =>
-          new Promise((resolve) => {
-            resolveSession = resolve;
-          }),
-      );
-      const removeChannel = vi.fn();
-      mockedCreateClient.mockReturnValue({
-        channel: vi.fn().mockReturnValue(channel),
-        removeChannel,
-        auth: { getSession },
-        realtime: { setAuth: vi.fn().mockResolvedValue(undefined) },
-      } as unknown as ReturnType<typeof createClient>);
-
-      const { unmount } = renderHook(() =>
-        useRealtimeChannel("cohort-1-practice-slots", { "slot-released": vi.fn() }),
-      );
-      unmount();
-      resolveSession({ data: { session: { access_token: "demasiado-tarde" } } });
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(channel.subscribe).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("manejo de CHANNEL_ERROR (no falla en silencio)", () => {
-    it("loguea un error claro si el status de subscribe() es CHANNEL_ERROR", async () => {
-      const channel = createMockChannel();
-      mockClientWith(channel);
-      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
-
-      renderHook(() => useRealtimeChannel("cohort-1-practice-slots", { "slot-released": vi.fn() }));
-
-      await waitFor(() => {
-        expect(channel.subscribe).toHaveBeenCalled();
-      });
-      channel.triggerSubscribeStatus(
-        "CHANNEL_ERROR",
-        new Error("politica RLS rechazo la suscripcion"),
-      );
-
-      expect(errorSpy).toHaveBeenCalledWith(
-        expect.stringContaining("cohort-1-practice-slots"),
-        expect.any(Error),
-      );
-      expect(errorSpy.mock.calls[0][0]).toContain("CHANNEL_ERROR");
-
-      errorSpy.mockRestore();
-    });
-
-    it("no loguea nada cuando el status es SUBSCRIBED", async () => {
-      const channel = createMockChannel();
-      mockClientWith(channel);
-      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
-
-      renderHook(() => useRealtimeChannel("cohort-1-practice-slots", { "slot-released": vi.fn() }));
-
-      await waitFor(() => {
-        expect(channel.subscribe).toHaveBeenCalled();
-      });
-      channel.triggerSubscribeStatus("SUBSCRIBED");
-
-      expect(errorSpy).not.toHaveBeenCalled();
-
-      errorSpy.mockRestore();
-    });
+    const hook = renderHook(() => useRealtimeChannel(topic, empty()));
+    hook.unmount();
+    finish({ data: { session: { access_token: "fixture" } } });
+    await act(async () => {});
+    expect(h.channel).not.toHaveBeenCalled();
   });
 });

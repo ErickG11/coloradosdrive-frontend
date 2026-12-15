@@ -75,7 +75,10 @@ export function redirigirAlDesafioMfa(): void {
 // Fetch wrapper para el backend REST de ColoradosDrive: arma la URL desde
 // NEXT_PUBLIC_API_URL, adjunta el JWT de la sesión activa de Supabase en
 // Authorization: Bearer, y centraliza el manejo de errores HTTP.
-export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise<T> {
+export async function apiFetchResponse(
+  path: string,
+  options: ApiFetchOptions = {},
+): Promise<Response> {
   const { body, token, headers, ...rest } = options;
   const accessToken = token !== undefined ? token : await getAccessToken();
   const multipart = typeof FormData !== "undefined" && body instanceof FormData;
@@ -97,6 +100,11 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
     throw apiError;
   }
 
+  return response;
+}
+
+export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise<T> {
+  const response = await apiFetchResponse(path, options);
   if (response.status === 204) {
     return undefined as T;
   }

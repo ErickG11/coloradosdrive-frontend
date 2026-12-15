@@ -376,6 +376,52 @@ body {
     right: 16px;
   }
 }
+@media (768px <= width < 1024px) {
+  .data-table--cards-tablet {
+    border: 0;
+    background: transparent;
+    overflow: visible;
+  }
+  .data-table--cards-tablet table {
+    display: block;
+  }
+  .data-table--cards-tablet thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .data-table--cards-tablet tbody {
+    display: grid;
+    gap: var(--space-sm);
+  }
+  .data-table--cards-tablet tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+    padding: 16px;
+  }
+  .data-table--cards-tablet td,
+  .data-table--cards-tablet th {
+    display: block;
+    min-width: 0;
+    border: 0;
+    padding: 0;
+  }
+  .data-table--cards-tablet td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    font-size: 12px;
+    color: var(--color-text-secondary);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

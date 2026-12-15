@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
+import { EnrollmentIcon } from "@/components/inscripcion/EnrollmentVisual";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { IconButton } from "@/components/ui/IconButton";
@@ -35,6 +36,11 @@ function UserNotificationBell({ role }: { role: "estudiante" | "instructor" | "a
 
   async function read(notification: Notification) {
     const saved = await notifications.markRead(notification);
+    if (saved && role === "estudiante" && notification.tipo === "certificado_emitido") {
+      close();
+      router.push("/student/certificado");
+      return;
+    }
     if (saved && role === "estudiante" && notification.tipo === "cupo_disponible") {
       close();
       router.push("/student/schedule#cupos-disponibles");
@@ -199,6 +205,11 @@ function UserNotificationBell({ role }: { role: "estudiante" | "instructor" | "a
                       >
                         <span className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2">
                           <span className="min-w-0 break-words text-sm font-semibold text-text-primary">
+                            {notification.tipo === "certificado_emitido" ? (
+                              <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-status-success-bg p-1 text-status-success">
+                                <EnrollmentIcon name="study" />
+                              </span>
+                            ) : null}
                             {contentNotices.has(notification.tipo) ? (
                               <span aria-hidden="true" className="mr-2 text-brand-primary">
                                 {notification.tipo === "intento_extra"

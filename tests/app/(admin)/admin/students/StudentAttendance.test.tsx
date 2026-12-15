@@ -5,7 +5,7 @@ import { StudentSchedule } from "@/app/(admin)/admin/students/StudentSchedule";
 import { StudentDetail } from "@/app/(admin)/admin/students/StudentDetail";
 import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
-import { graduationStudent } from "@/tests/fixtures/studentGraduation";
+import { graduationEligibility, graduationStudent } from "@/tests/fixtures/studentGraduation";
 import type { AttendanceEvent } from "@/types/practiceAttendance";
 import type { StudentPractice } from "@/types/student";
 
@@ -225,35 +225,37 @@ describe("asistencia administrativa E4", () => {
       return { id: "slot", attended: false };
     });
     vi.mocked(api.get).mockImplementation(async (path: string) =>
-      path !== "/admin/estudiantes/" + graduationStudent.id
-        ? path.includes("/practice-slots/blocks/admin-absences")
-          ? []
-          : { enrollments: [] }
-        : {
-            ...graduationStudent,
-            practiceSchedule: {
-              upcoming: [],
-              recovery: [],
-              recent: [{ ...row, attended: !corrected }],
+      path.includes("/admin/certificates/eligibility/")
+        ? graduationEligibility
+        : path !== "/admin/estudiantes/" + graduationStudent.id
+          ? path.includes("/practice-slots/blocks/admin-absences")
+            ? []
+            : { enrollments: [] }
+          : {
+              ...graduationStudent,
+              practiceSchedule: {
+                upcoming: [],
+                recovery: [],
+                recent: [{ ...row, attended: !corrected }],
+              },
+              graduation: {
+                pendingCount: 1,
+                enrollments: [
+                  {
+                    enrollmentId: "e",
+                    courseName: "Curso",
+                    checks: [
+                      {
+                        key: "practice",
+                        label: "Práctica",
+                        fulfilled: false,
+                        detail: corrected ? "0 de 10 horas" : "1 de 10 horas",
+                      },
+                    ],
+                  },
+                ],
+              },
             },
-            graduation: {
-              pendingCount: 1,
-              enrollments: [
-                {
-                  enrollmentId: "e",
-                  courseName: "Curso",
-                  checks: [
-                    {
-                      key: "practice",
-                      label: "Práctica",
-                      fulfilled: false,
-                      detail: corrected ? "0 de 10 horas" : "1 de 10 horas",
-                    },
-                  ],
-                },
-              ],
-            },
-          },
     );
     render(<StudentDetail id={graduationStudent.id} onChanged={changed} />);
     expect(await screen.findByText(/1 de 10 horas/)).toBeInTheDocument();

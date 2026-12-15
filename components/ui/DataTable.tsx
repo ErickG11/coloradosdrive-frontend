@@ -40,7 +40,7 @@ export function DataTable<T>({
   error?: string | null;
   onRetry?: () => void;
   empty?: ReactNode;
-  mobileCards?: boolean;
+  mobileCards?: boolean | "tablet";
 }) {
   if (isLoading)
     return (
@@ -94,6 +94,7 @@ export function DataTable<T>({
       className={cn(
         "data-table relative min-w-0 max-w-full overflow-x-auto rounded-md border border-border bg-bg-surface",
         mobileCards && "data-table--cards",
+        mobileCards === "tablet" && "data-table--cards-tablet",
       )}
     >
       <table className="w-full text-left text-sm" role="table">
