@@ -1,96 +1,166 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/client";
 
 type RealtimeEventHandlers = Record<string, (payload: unknown) => void>;
+type Listener = (event: string, payload: unknown) => void;
+type BrowserClient = ReturnType<typeof createClient>;
+type Topic = { add(listener: Listener): () => void };
 
-// Hook reutilizable para suscribirse a un canal de Supabase Broadcast (RF-03:
-// liberación de cupo, recordatorio de confirmación; pensado también para el
-// chat de Sprint 6). Un solo canal + una sola suscripción, con todos sus
-// eventos registrados sobre ella - patrón recomendado por Supabase en vez de
-// abrir un canal por evento.
-//
-// Los nombres de evento (las claves de `handlers`) deben ser estables
-// mientras `channelName` no cambie: se leen una sola vez, al abrir el canal,
-// para registrar los listeners. Las funciones sí pueden ser nuevas en cada
-// render (no hace falta useCallback en quien llama): se guardan en un ref
-// que el efecto no observa, así que un objeto de handlers distinto en cada
-// render no fuerza una desuscripción/resuscripción - cada evento recibido
-// invoca la versión más reciente del handler, leída del ref en el momento
-// en que llega, no la que estaba vigente cuando se abrió el canal.
-export function useRealtimeChannel(
-  channelName: string | null,
-  handlers: RealtimeEventHandlers,
-): void {
+const RETRY_DELAYS = [1_000, 2_000, 4_000, 8_000];
+const clients = new WeakMap<BrowserClient, Map<string, Topic>>();
+
+function warn(status: string) {
+  if (process.env.NODE_ENV === "development") {
+    console.warn(`[Realtime] Canal privado no disponible (${status}).`);
+  }
+}
+
+function createTopic(client: BrowserClient, name: string, onIdle: () => void): Topic {
+  const listeners = new Set<Listener>();
+  let channel: RealtimeChannel | null = null;
+  let opening = false;
+  let closing = false;
+  let stopped = false;
+  let attempts = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  function settle() {
+    if (opening || closing || channel || timer !== undefined) return;
+    if (!listeners.size) onIdle();
+    else if (!stopped) void open();
+  }
+
+  function close() {
+    const previous = channel;
+    if (!previous) return;
+    // Ignorar callbacks tardíos del canal anterior, incluido CLOSED al retirarlo.
+    channel = null;
+    closing = true;
+    void (async () => {
+      try {
+        const result = await client.removeChannel(previous);
+        if (result === "error") {
+          stopped = true;
+          warn("REMOVE_ERROR");
+        }
+      } catch {
+        stopped = true;
+        warn("REMOVE_ERROR");
+      } finally {
+        closing = false;
+        settle();
+      }
+    })();
+  }
+
+  function retry(status: string) {
+    warn(status);
+    const delay = RETRY_DELAYS[attempts];
+    if (delay === undefined) {
+      stopped = true;
+    } else if (listeners.size && timer === undefined) {
+      attempts += 1;
+      timer = setTimeout(() => {
+        timer = undefined;
+        settle();
+      }, delay);
+    }
+    // Supabase también intenta reingresar al fallar. Retirar el canal cancela
+    // ese temporizador y deja un solo backoff acotado por topic.
+    close();
+  }
+
+  async function open() {
+    opening = true;
+    try {
+      const {
+        data: { session },
+        error,
+      } = await client.auth.getSession();
+      if (!listeners.size) return;
+      if (error) {
+        retry("SESSION_ERROR");
+        return;
+      }
+      if (!session) {
+        stopped = true;
+        warn("NO_SESSION");
+        return;
+      }
+      // El cliente integrado obtiene el JWT vigente con setAuth() y su propio
+      // listener de Auth llama a setAuth(token) en TOKEN_REFRESHED.
+      await client.realtime.setAuth();
+      if (!listeners.size) return;
+
+      const current = client.channel(name, { config: { private: true } });
+      channel = current;
+      current.on(
+        "broadcast",
+        { event: "*" },
+        ({ event, payload }: { event: string; payload: unknown }) => {
+          if (channel !== current) return;
+          for (const listener of listeners) listener(event, payload);
+        },
+      );
+      current.subscribe((status) => {
+        if (channel !== current) return;
+        if (status === "SUBSCRIBED") attempts = 0;
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED")
+          retry(status);
+      });
+    } catch {
+      if (listeners.size) retry("CONNECTION_ERROR");
+    } finally {
+      opening = false;
+      settle();
+    }
+  }
+
+  return {
+    add(listener) {
+      listeners.add(listener);
+      settle();
+      return () => {
+        listeners.delete(listener);
+        if (listeners.size) return;
+        if (timer !== undefined) clearTimeout(timer);
+        timer = undefined;
+        close();
+        settle();
+      };
+    },
+  };
+}
+
+// El cliente del navegador reutiliza canales con el mismo nombre. Compartir la
+// suscripción permite que cada pantalla se desmonte sin desconectar a las demás.
+export function useRealtimeChannel(channelName: string | null, handlers: RealtimeEventHandlers) {
   const handlersRef = useRef(handlers);
-  // Los refs solo se actualizan fuera del render (aquí, en un efecto sin
-  // dependencias que corre después de cada uno) - nunca asignando
-  // directamente en el cuerpo de la función.
   useEffect(() => {
     handlersRef.current = handlers;
   });
 
-  const eventNames = Object.keys(handlers).sort().join(",");
-
   useEffect(() => {
-    if (!channelName) return undefined;
-
-    const supabase = createClient();
-    // Canal privado: la suscripción exige una política RLS sobre
-    // realtime.messages que autorice este topic para el usuario
-    // autenticado (ver migrations/011_realtime_broadcast_authorization.sql
-    // en el backend) - sin esto, cualquiera con la anon key que
-    // adivinara/conociera el nombre del canal podía suscribirse sin
-    // ninguna verificación.
-    const channel = supabase.channel(channelName, { config: { private: true } });
-
-    for (const event of eventNames.split(",").filter(Boolean)) {
-      channel.on("broadcast", { event }, ({ payload }: { payload: unknown }) => {
-        handlersRef.current[event]?.(payload);
-      });
+    if (!channelName) return;
+    const client = createClient();
+    let topics = clients.get(client);
+    if (!topics) {
+      topics = new Map();
+      clients.set(client, topics);
     }
-
-    // `createClient()` construye un cliente nuevo cada vez; su envío
-    // inicial del JWT al cliente de Realtime (`realtime.setAuth`, ver
-    // SupabaseClient._listenForAuthEvents en supabase-js) es asíncrono. Sin
-    // esperarlo, `channel.subscribe()` puede intentar el join ANTES de que
-    // el token esté aplicado - con un canal privado, eso es un
-    // CHANNEL_ERROR seguro, aunque la política RLS sea correcta y el
-    // usuario sí tenga sesión (falla por orden de ejecución, no por
-    // autorización real). getSession() además confirma que hay sesión: sin
-    // ninguna, ni vale la pena intentar un canal privado.
-    let cancelled = false;
-    void supabase.auth.getSession().then(({ data: { session } }) => {
-      if (cancelled) return;
-
-      if (!session) {
-        console.error(
-          `[useRealtimeChannel] No hay sesión de Supabase Auth activa; no se puede suscribir al canal privado "${channelName}".`,
-        );
-        return;
-      }
-
-      void supabase.realtime.setAuth(session.access_token).then(() => {
-        if (cancelled) return;
-        channel.subscribe((status, err) => {
-          if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-            console.error(
-              `[useRealtimeChannel] No se pudo suscribir al canal "${channelName}" (${status}).`,
-              err,
-            );
-          }
-        });
-      });
+    const channels = topics;
+    let topic = channels.get(channelName);
+    if (!topic) {
+      topic = createTopic(client, channelName, () => channels.delete(channelName));
+      channels.set(channelName, topic);
+    }
+    return topic.add((event, payload) => {
+      const current = handlersRef.current;
+      if (Object.hasOwn(current, event)) current[event](payload);
     });
-
-    return () => {
-      cancelled = true;
-      void supabase.removeChannel(channel);
-    };
-    // eventNames (no `handlers`) es la dependencia real: solo debe
-    // reabrirse el canal si cambia el propio canal o el conjunto de
-    // eventos a escuchar, nunca por una nueva identidad de función.
-  }, [channelName, eventNames]);
+  }, [channelName]);
 }
