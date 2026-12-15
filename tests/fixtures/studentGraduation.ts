@@ -100,9 +100,9 @@ export const graduationEligibility = {
   payments: { fulfilled: true, balance: 0 },
   practice: {
     fulfilled: true,
-    attendedMinutes: 600,
-    attendedHours: 10,
-    requiredHours: 10,
+    attendedMinutes: 720,
+    attendedHours: 12,
+    requiredHours: 12,
     requiresReview: false,
   },
 };
