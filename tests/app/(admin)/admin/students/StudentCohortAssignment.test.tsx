@@ -1,3 +1,4 @@
+import { graduationEligibility } from "@/tests/fixtures/studentGraduation";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithToast } from "@/tests/helpers/renderWithToast";
@@ -247,13 +248,15 @@ describe("integración en ficha", () => {
   it("éxito cierra modal, recarga ficha y muestra aviso; bloquea acciones al abrir", async () => {
     const profile = { ...studentProfile, enrollments: [pendingEnrollment] };
     vi.mocked(api.get).mockImplementation(async (path) =>
-      path.endsWith("/reservas-pendientes")
-        ? []
-        : path.endsWith("/cohortes")
-          ? cohortOptions
-          : path.endsWith("/matriculas/acceso")
-            ? { active: false, enrollments: [] }
-            : profile,
+      path.includes("/admin/certificates/eligibility/")
+        ? graduationEligibility
+        : path.endsWith("/reservas-pendientes")
+          ? []
+          : path.endsWith("/cohortes")
+            ? cohortOptions
+            : path.endsWith("/matriculas/acceso")
+              ? { active: false, enrollments: [] }
+              : profile,
     );
     renderWithToast(<StudentDetail id={studentProfile.id} />);
     fireEvent.click(await screen.findByRole("button", { name: "Asignar cohorte" }));
@@ -281,13 +284,15 @@ describe("integración en ficha", () => {
   });
   it("eliminación pendiente conocida bloquea edición y nuevas asignaciones al cerrar", async () => {
     vi.mocked(api.get).mockImplementation(async (path) =>
-      path.endsWith("/reservas-pendientes")
-        ? []
-        : path.endsWith("/cohortes")
-          ? cohortOptions
-          : path.endsWith("/matriculas/acceso")
-            ? { active: false, enrollments: [] }
-            : { ...studentProfile, enrollments: [pendingEnrollment] },
+      path.includes("/admin/certificates/eligibility/")
+        ? graduationEligibility
+        : path.endsWith("/reservas-pendientes")
+          ? []
+          : path.endsWith("/cohortes")
+            ? cohortOptions
+            : path.endsWith("/matriculas/acceso")
+              ? { active: false, enrollments: [] }
+              : { ...studentProfile, enrollments: [pendingEnrollment] },
     );
     vi.mocked(api.post).mockRejectedValue(
       new ApiError("proveedor", 409, { code: "DELETION_PENDING" }),

@@ -1,3 +1,4 @@
+import { graduationEligibility } from "@/tests/fixtures/studentGraduation";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithToast, toastTexts } from "@/tests/helpers/renderWithToast";
@@ -114,7 +115,12 @@ describe("StudentEditForm", () => {
   });
   it("fechas, apertura del modal, éxito y refresco de la ficha", async () => {
     const refetch = vi.fn();
-    vi.mocked(useFetch).mockReturnValue({ data: student, isLoading: false, error: null, refetch });
+    vi.mocked(useFetch).mockImplementation(((path: string) => ({
+      data: path.includes("/admin/certificates/eligibility/") ? graduationEligibility : student,
+      isLoading: false,
+      error: null,
+      refetch,
+    })) as typeof useFetch);
     const panel = render(<StudentDetail id={student.id} embedded />);
     expect(screen.getByText(/Registrado el/)).toHaveTextContent(
       studentTimestamp(student.createdAt),

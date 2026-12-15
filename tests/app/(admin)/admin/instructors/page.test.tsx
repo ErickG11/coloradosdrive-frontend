@@ -13,6 +13,13 @@ vi.mock("@/lib/api/client", () => ({ api: { get: vi.fn(), post: vi.fn(), patch: 
 
 const mockedUseFetch = vi.mocked(useFetch);
 const mockedGet = vi.mocked(api.get);
+// El ranking también consulta api.get: su endpoint se responde aparte del detalle del instructor.
+function respondDetail(detail: unknown) {
+  mockedGet.mockImplementation((async (path: string) =>
+    path.startsWith("/admin/instructor-ratings")
+      ? { items: [], total: 0, page: 1, pageSize: 100 }
+      : detail) as typeof api.get);
+}
 const mockedPost = vi.mocked(api.post);
 const refetch = vi.fn();
 const instructor: InstructorDetail = {
@@ -55,7 +62,7 @@ describe("InstructorsPage", () => {
 
   it("pide confirmación y muestra el 409 al desactivar", async () => {
     const user = userEvent.setup();
-    mockedGet.mockResolvedValue(instructor);
+    respondDetail(instructor);
     mockedPost.mockRejectedValue(
       new ApiError("El instructor tiene franjas futuras asignadas o confirmadas", 409),
     );
@@ -81,7 +88,7 @@ describe("InstructorsPage", () => {
 
   it("confirma el restablecimiento de un instructor activo y muestra el éxito sin clave", async () => {
     const user = userEvent.setup();
-    mockedGet.mockResolvedValue(instructor);
+    respondDetail(instructor);
     mockedPost.mockResolvedValue(undefined);
     render(<InstructorsPage />);
 
@@ -111,7 +118,7 @@ describe("InstructorsPage", () => {
 
   it("oculta el restablecimiento para instructores inactivos", async () => {
     const user = userEvent.setup();
-    mockedGet.mockResolvedValue({ ...instructor, activo: false });
+    respondDetail({ ...instructor, activo: false });
     render(<InstructorsPage />);
 
     await user.click(screen.getByRole("button", { name: "Ver y gestionar" }));
@@ -124,7 +131,7 @@ describe("InstructorsPage", () => {
 
   it("muestra el error del backend al restablecer", async () => {
     const user = userEvent.setup();
-    mockedGet.mockResolvedValue(instructor);
+    respondDetail(instructor);
     mockedPost.mockRejectedValue(
       new ApiError("No se pudo enviar el correo de restablecimiento", 502),
     );

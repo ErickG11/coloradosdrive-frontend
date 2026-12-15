@@ -91,3 +91,18 @@ export const graduationStudent: StudentDetail = {
     })),
   },
 };
+
+// Respuesta de GET /admin/certificates/eligibility/:id para las pruebas de la ficha.
+export const graduationEligibility = {
+  enrollmentId: "m1",
+  eligible: true,
+  exams: { fulfilled: true, approved: 4, required: 4 },
+  payments: { fulfilled: true, balance: 0 },
+  practice: {
+    fulfilled: true,
+    attendedMinutes: 600,
+    attendedHours: 10,
+    requiredHours: 10,
+    requiresReview: false,
+  },
+};
