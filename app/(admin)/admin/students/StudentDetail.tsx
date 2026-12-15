@@ -1,5 +1,6 @@
 "use client";
 import { StudentAbsences } from "./StudentAbsences";
+import { AdminCertificateEligibility } from "@/components/certificates/AdminCertificateEligibility";
 import { EnrollmentAdminControls } from "@/components/student-enrollment/EnrollmentAdminControls";
 import Link from "next/link";
 import { AdminPlanChangePanel } from "@/components/student-enrollment/AdminPlanChangePanel";
@@ -266,6 +267,7 @@ export function StudentProfile({
                         Reactiva al alumno primero para asignar cohorte.
                       </p>
                     ) : null}
+                    <AdminCertificateEligibility enrollmentId={enrollment.enrollmentId} />
                     {enrollment.status === "activo" ? (
                       <AdminPlanChangePanel
                         studentId={student.id}

@@ -103,6 +103,23 @@ describe("proxy por rol y estado del instructor", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 
+  it("permite Mi certificado aunque termine el acceso y conserva el cambio de clave obligatorio", async () => {
+    session("estudiante");
+    fetchMock.mockImplementation(async () =>
+      Response.json({ mustChangePassword: false, inscripcionIncompleta: true }),
+    );
+    expect((await visit("/student/certificado")).status).toBe(200);
+    expect((await visit("/student/course")).headers.get("location")).toBe(
+      "http://localhost:3001/student/inscripcion",
+    );
+    fetchMock.mockImplementation(async () =>
+      Response.json({ mustChangePassword: true, inscripcionIncompleta: true }),
+    );
+    expect((await visit("/student/certificado")).headers.get("location")).toBe(
+      "http://localhost:3001/student/change-password",
+    );
+  });
+
   it("no hay bucle: de /login el estudiante con clave temporal termina en change-password", async () => {
     session("estudiante");
     fetchMock.mockImplementation(async () => Response.json({ mustChangePassword: true, inscripcionIncompleta: false }));
