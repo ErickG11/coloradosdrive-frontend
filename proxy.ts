@@ -84,6 +84,7 @@ export async function proxy(request: NextRequest) {
       account.inscripcionIncompleta &&
       !changePage &&
       request.nextUrl.pathname !== "/student/certificado" &&
+      request.nextUrl.pathname !== "/student/comprobantes" &&
       request.nextUrl.pathname !== "/student/inscripcion" &&
       !request.nextUrl.pathname.startsWith("/student/inscripcion/")
     ) {

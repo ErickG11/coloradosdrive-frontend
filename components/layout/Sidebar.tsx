@@ -214,6 +214,14 @@ export function Sidebar({ email, role, studentEnrollmentRestricted = false }: Si
           >
             Mi certificado
           </SidebarLink>
+          <SidebarLink
+            href="/student/comprobantes"
+            active={pathname === "/student/comprobantes"}
+            section="history"
+            onClick={closeDrawer}
+          >
+            Mis comprobantes
+          </SidebarLink>
           {studentEnrollmentRestricted ? (
             <SidebarLink
               href="/student/change-password"
