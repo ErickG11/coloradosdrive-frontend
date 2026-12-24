@@ -1,5 +1,6 @@
 "use client";
 import { StudentAbsences } from "./StudentAbsences";
+import { ReceiptList } from "@/components/payments/ReceiptList";
 import { AdminCertificateEligibility } from "@/components/certificates/AdminCertificateEligibility";
 import { EnrollmentAdminControls } from "@/components/student-enrollment/EnrollmentAdminControls";
 import Link from "next/link";
@@ -302,6 +303,11 @@ export function StudentProfile({
                   active={student.activo}
                   onChanged={onPaymentChanged}
                 />
+              ) : null}
+              {!student.financialRestricted ? (
+                <Card title="Comprobantes de pago">
+                  <ReceiptList studentId={student.id} />
+                </Card>
               ) : null}
               <StudentEnrollmentAccess
                 studentId={student.id}

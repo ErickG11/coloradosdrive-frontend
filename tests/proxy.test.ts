@@ -109,6 +109,7 @@ describe("proxy por rol y estado del instructor", () => {
       Response.json({ mustChangePassword: false, inscripcionIncompleta: true }),
     );
     expect((await visit("/student/certificado")).status).toBe(200);
+    expect((await visit("/student/comprobantes")).status).toBe(200);
     expect((await visit("/student/course")).headers.get("location")).toBe(
       "http://localhost:3001/student/inscripcion",
     );
