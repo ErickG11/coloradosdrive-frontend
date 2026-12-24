@@ -16,11 +16,13 @@ import {
 
 import { ContactoWhatsApp } from "../ContactoWhatsApp";
 import styles from "../wizard.module.css";
-import { CaptchaSlot } from "./CaptchaSlot";
+import { MENSAJE_CAPTCHA_PENDIENTE, useCaptcha } from "./CaptchaSlot";
+import type { InscripcionConfig } from "@/types/inscripcion";
 
 interface PasoCorreoProps {
   correo: string;
   courseId: string;
+  captcha: InscripcionConfig["captcha"];
   onCorreoChange: (correo: string) => void;
   onEnviado: () => void;
   onVolver: () => void;
@@ -39,6 +41,7 @@ export function correoValido(valor: string): boolean {
 export function PasoCorreo({
   correo,
   courseId,
+  captcha,
   onCorreoChange,
   onEnviado,
   onVolver,
@@ -49,6 +52,7 @@ export function PasoCorreo({
   const [derivar, setDerivar] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const bloqueo = useRef(false);
+  const verificacion = useCaptcha(captcha);
   const campoRef = useRef<HTMLInputElement>(null);
 
   async function enviar(event: FormEvent) {
@@ -62,11 +66,18 @@ export function PasoCorreo({
       return;
     }
     setErrorCampo("");
+    if (verificacion.pendiente) {
+      setErrorEnvio(MENSAJE_CAPTCHA_PENDIENTE);
+      return;
+    }
     bloqueo.current = true;
     setEnviando(true);
     try {
-      // Sin captchaToken: el widget se integra en F43 (ver CaptchaSlot).
-      await verificarCorreo({ correo: normalizarCorreo(correo), courseId });
+      await verificarCorreo({
+        correo: normalizarCorreo(correo),
+        courseId,
+        ...verificacion.datos,
+      });
       onEnviado();
     } catch (error) {
       if (inscripcionErrorCode(error) === "INSCRIPCIONES_CERRADAS") {
@@ -75,6 +86,7 @@ export function PasoCorreo({
       }
       setErrorEnvio(inscripcionErrorMessage(error));
       setDerivar(sugiereWhatsapp(error));
+      verificacion.reiniciar();
     } finally {
       bloqueo.current = false;
       setEnviando(false);
@@ -119,7 +131,7 @@ export function PasoCorreo({
         Solo usaremos tu correo para verificar tu solicitud y avisarte cómo avanza. No compartas tu
         código.
       </p>
-      <CaptchaSlot />
+      {verificacion.widget}
       {derivar ? <ContactoWhatsApp /> : null}
       <FormError>{errorEnvio}</FormError>
       <div data-flow-actions className={styles.actions}>

@@ -11,10 +11,11 @@ import {
   inscripcionErrorMessage,
   sugiereWhatsapp,
 } from "@/lib/api/inscripcionErrors";
-import type { ProgresoSolicitud } from "@/types/inscripcion";
+import type { InscripcionConfig, ProgresoSolicitud } from "@/types/inscripcion";
 
 import { ContactoWhatsApp } from "../ContactoWhatsApp";
 import styles from "../wizard.module.css";
+import { MENSAJE_CAPTCHA_PENDIENTE, useCaptcha } from "./CaptchaSlot";
 import { normalizarCorreo } from "./PasoCorreo";
 
 const LONGITUD_CODIGO = 6;
@@ -24,6 +25,7 @@ const ESPERA_REENVIO_SEGUNDOS = 60;
 interface PasoCodigoProps {
   correo: string;
   courseId: string;
+  captcha: InscripcionConfig["captcha"];
   onVerificado: (solicitudId: string, progreso: ProgresoSolicitud) => void;
   onCambiarCorreo: () => void;
   onCerrado: () => void;
@@ -37,6 +39,7 @@ function soloDigitos(valor: string): string {
 export function PasoCodigo({
   correo,
   courseId,
+  captcha,
   onVerificado,
   onCambiarCorreo,
   onCerrado,
@@ -51,6 +54,7 @@ export function PasoCodigo({
   // Código ya aceptado cuya consulta de progreso falló: se reintenta sin pedir otro código.
   const [solicitudPendiente, setSolicitudPendiente] = useState<string | null>(null);
   const bloqueo = useRef(false);
+  const verificacion = useCaptcha(captcha);
   const campoRef = useRef<HTMLInputElement>(null);
   const campos = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -108,13 +112,22 @@ export function PasoCodigo({
 
   async function reenviar() {
     if (bloqueo.current || espera > 0) return;
+    if (verificacion.pendiente) {
+      setAviso("");
+      setErrorGeneral(MENSAJE_CAPTCHA_PENDIENTE);
+      return;
+    }
     bloqueo.current = true;
     setOcupado(true);
     setErrorCodigo("");
     setErrorGeneral("");
     setAviso("");
     try {
-      await verificarCorreo({ correo: normalizarCorreo(correo), courseId });
+      await verificarCorreo({
+        correo: normalizarCorreo(correo),
+        courseId,
+        ...verificacion.datos,
+      });
       setCodigo("");
       setEspera(ESPERA_REENVIO_SEGUNDOS);
       // Mensaje genérico: no revela si el correo tiene solicitud o cuenta.
@@ -127,6 +140,8 @@ export function PasoCodigo({
       setErrorGeneral(inscripcionErrorMessage(error));
       setDerivar(sugiereWhatsapp(error));
     } finally {
+      // El token ya se usó, haya salido bien o mal.
+      verificacion.reiniciar();
       bloqueo.current = false;
       setOcupado(false);
     }
@@ -193,6 +208,9 @@ export function PasoCodigo({
           </p>
         ) : null}
       </fieldset>
+
+      {/* Solo hace falta para reenviar: se muestra cuando el reenvío ya está disponible. */}
+      {espera <= 0 && solicitudPendiente === null ? verificacion.widget : null}
 
       {aviso ? (
         <p role="status" className={`${styles.notice} ${styles.noticeSuccess}`}>

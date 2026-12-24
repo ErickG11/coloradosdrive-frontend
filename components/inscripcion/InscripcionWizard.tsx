@@ -168,6 +168,7 @@ export function InscripcionWizard({ initialCourseId = "" }: { initialCourseId?: 
         <PasoCorreo
           correo={correo}
           courseId={courseId}
+          captcha={datos.captcha}
           onCorreoChange={setCorreo}
           onEnviado={() => setPaso(PASO_CODIGO)}
           onVolver={() => setPaso(PASO_REQUISITOS)}
@@ -180,6 +181,7 @@ export function InscripcionWizard({ initialCourseId = "" }: { initialCourseId?: 
         <PasoCodigo
           correo={correo}
           courseId={courseId}
+          captcha={datos.captcha}
           onVerificado={alVerificar}
           onCambiarCorreo={() => setPaso(PASO_CORREO)}
           onCerrado={() => setCerrado(true)}

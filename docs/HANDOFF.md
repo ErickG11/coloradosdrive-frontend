@@ -32,7 +32,7 @@ Variables (solo nombres):
 - `NEXT_PUBLIC_API_URL`: URL del backend. En local, `http://localhost:3000`.
 
 Para conectar con el backend local: levanta el backend en el puerto 3000 con los valores seguros de prueba (correo en consola, captcha apagado, pago simulado, cron desactivado) y asegúrate de que su `FRONTEND_URL` apunte a `http://localhost:3001`. Los códigos y enlaces de correo aparecerán en la terminal del backend.
-La clave pública de Turnstile no está en `.env.example` del frontend: `components/inscripcion/pasos/CaptchaSlot.tsx` es el punto de enganche del widget (F43, pendiente).
+La clave pública de Turnstile no se configura en el frontend: llega en `captcha.siteKey` de la configuración pública de inscripción y `components/inscripcion/pasos/CaptchaSlot.tsx` monta el widget cuando `captcha.provider` es `turnstile`.
 
 Comandos: `npm run lint`, `npm test` (Vitest), `npm run test:tz`, `npm run build`, `npm run format:check`.
 
@@ -83,7 +83,7 @@ Exportar reportes a PDF y Excel (RF-08, CD-346): `docs/reportes-exportacion.md`.
 
 1. **Pruebas:** el CI de `main` está en verde. Queda reescribir los 9 casos saltados (sección 11).
 2. Portar a `main` los avisos de éxito y la validación por paso de la matrícula manual (plan en la sección 9).
-3. **Widget Turnstile (F43)** en `CaptchaSlot` con la clave pública real.
+3. **Turnstile (F43)**: widget integrado; falta probarlo con claves reales en el backend y con el dominio autorizado en Cloudflare.
 4. Despliegue en Vercel desde `main` (variables públicas, dominio y redirects de Supabase Auth; ver la guía del backend).
 5. Confirmar la URL del Registro Civil en `lib/content/verificacion-links.ts` (hoy provisional).
 6. Recorrido de ensayo completo con el backend (guion en el HANDOFF del backend, correo en consola).
@@ -166,7 +166,7 @@ Cada una tiene preflight, verificación (termina en ROLLBACK) y rollback en `doc
 ### Variables de entorno (solo nombres; los valores se piden a Erick por un canal privado, nunca por GitHub)
 
 Backend: `NODE_ENV`, `DISABLE_CRON`, `PORT`, `FRONTEND_URL`, `CORS_ORIGINS`, `DEMO_MODE`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`, `EMAIL_PROVIDER`, `EMAIL_USER`, `EMAIL_APP_PASSWORD`, `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `SOLICITUD_TOKEN_SECRET`, `ENROLLMENT_RATE_HMAC_SECRET`, `ADMIN_MFA_REQUIRED`, `CAPTCHA_PROVIDER`, `TURNSTILE_SECRET_KEY`, `PAYMENT_PROVIDER`, `KUSHKI_PUBLIC_KEY`, `KUSHKI_PRIVATE_KEY`, `KUSHKI_WEBHOOK_SECRET`, `KUSHKI_MERCHANT_ID` y el resto de las que lista `.env.example`.
-Frontend: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_API_URL` (y `NEXT_PUBLIC_TURNSTILE_SITE_KEY` si se activa el captcha).
+Frontend: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_API_URL`.
 
 ### Etiquetas de respaldo y cómo volver
 
