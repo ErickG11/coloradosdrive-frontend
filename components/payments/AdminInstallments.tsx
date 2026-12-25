@@ -1,0 +1,160 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
+import { adminInstallmentApi, paymentError, paymentMoney } from "@/lib/api/studentPayment";
+import { parseCents } from "@/app/(admin)/admin/enrollments/wizard/payment";
+import type { InstallmentAccount } from "@/types/installments";
+import { dueDate, INSTALLMENT_LABEL } from "./installmentFormat";
+
+interface Row {
+  monto: string;
+  vence: string;
+}
+
+function ScheduleEditor({
+  account,
+  onSaved,
+}: {
+  account: InstallmentAccount;
+  onSaved: () => Promise<void>;
+}) {
+  const editable = account.cuotas.filter((c) => c.abonadoCentavos === 0);
+  const fixed = account.cuotas
+    .filter((c) => c.abonadoCentavos > 0)
+    .reduce((sum, c) => sum + c.pendienteCentavos, 0);
+  const [rows, setRows] = useState<Row[]>(() =>
+    editable.map((c) => ({ monto: (c.montoCentavos / 100).toFixed(2), vence: c.vence })),
+  );
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const target = (account.saldoCentavos ?? 0) - fixed;
+  const total = rows.reduce((sum, r) => sum + (parseCents(r.monto) ?? 0), 0);
+  const valid = rows.every((r) => !!parseCents(r.monto) && !!r.vence) && total === target;
+  const change = (index: number, patch: Partial<Row>) =>
+    setRows((list) => list.map((r, i) => (i === index ? { ...r, ...patch } : r)));
+  async function save() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await adminInstallmentApi.define(
+        account.enrollmentId,
+        rows.map((r) => ({ montoCentavos: parseCents(r.monto)!, vence: r.vence })),
+      );
+      await onSaved();
+      setMessage("Cronograma guardado.");
+    } catch (e) {
+      setMessage(paymentError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="mt-4 grid gap-3">
+      {rows.map((row, index) => (
+        <div key={index} className="flex flex-wrap items-end gap-3">
+          <Input
+            label={`Monto de la cuota nueva ${index + 1}`}
+            inputMode="decimal"
+            value={row.monto}
+            disabled={busy}
+            onChange={(e) => change(index, { monto: e.target.value })}
+          />
+          <Input
+            label={`Vencimiento de la cuota nueva ${index + 1}`}
+            type="date"
+            value={row.vence}
+            disabled={busy}
+            onChange={(e) => change(index, { vence: e.target.value })}
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={busy}
+            onClick={() => setRows((list) => list.filter((_, i) => i !== index))}
+          >
+            Quitar
+          </Button>
+        </div>
+      ))}
+      <p className="text-sm">
+        Por programar: {paymentMoney(target)} · Suma de las cuotas: {paymentMoney(total)}
+      </p>
+      <div className="flex flex-wrap gap-3">
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={busy || rows.length >= 36}
+          onClick={() => setRows((list) => [...list, { monto: "", vence: "" }])}
+        >
+          Agregar cuota
+        </Button>
+        <Button type="button" isLoading={busy} disabled={!valid} onClick={() => void save()}>
+          Guardar cronograma
+        </Button>
+      </div>
+      {message ? <p role="status">{message}</p> : null}
+    </div>
+  );
+}
+
+export function AdminInstallments({
+  studentId,
+  enrollmentId,
+}: {
+  studentId: string;
+  enrollmentId?: string;
+}) {
+  const [accounts, setAccounts] = useState<InstallmentAccount[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);
+  const load = useCallback(async () => {
+    try {
+      const data = await adminInstallmentApi.list(studentId);
+      setAccounts(data.matriculas);
+      setVersion((v) => v + 1);
+      setError(null);
+    } catch (e) {
+      setError(paymentError(e));
+    }
+  }, [studentId]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial desde la API
+    void load();
+  }, [load]);
+  const shown = accounts?.filter((a) => !enrollmentId || a.enrollmentId === enrollmentId);
+  return (
+    <Card title="Cuotas">
+      {error ? <p role="alert">{error}</p> : null}
+      {!accounts && !error ? <p role="status">Consultando cuotas…</p> : null}
+      {shown && !shown.length ? <p>No hay matrículas con saldo.</p> : null}
+      {shown?.map((account) => (
+        <section key={account.enrollmentId} className="mt-3">
+          <p className="font-semibold">
+            Tipo {account.tipo ?? "—"} · Saldo:{" "}
+            {account.saldoCentavos === null ? "por definir" : paymentMoney(account.saldoCentavos)}
+          </p>
+          <ul className="mt-2 grid gap-1 text-sm">
+            {account.cuotas.map((c) => (
+              <li key={c.id}>
+                Cuota {c.numero} · {paymentMoney(c.montoCentavos)} · {dueDate(c.vence)} ·{" "}
+                {INSTALLMENT_LABEL[c.estado]}
+                {c.abonadoCentavos && c.estado !== "pagada"
+                  ? ` · abonado ${paymentMoney(c.abonadoCentavos)}`
+                  : ""}
+              </li>
+            ))}
+          </ul>
+          {account.saldoCentavos ? (
+            <ScheduleEditor
+              key={`${account.enrollmentId}-${version}`}
+              account={account}
+              onSaved={load}
+            />
+          ) : null}
+        </section>
+      ))}
+    </Card>
+  );
+}

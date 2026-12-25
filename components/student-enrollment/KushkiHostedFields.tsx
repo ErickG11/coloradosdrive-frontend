@@ -2,11 +2,13 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type { ICard } from "@kushki/js-sdk/Card";
 import { Button } from "@/components/ui/Button";
+import { DeferredSelector } from "@/components/payments/DeferredSelector";
+import type { CardTerms } from "@/types/installments";
 import type { StudentPayment, PaymentConfiguration } from "@/types/studentPayment";
 interface Props {
   payment: StudentPayment;
   config: PaymentConfiguration;
-  onToken: (token: string) => Promise<void>;
+  onToken: (token: string, card?: CardTerms) => Promise<void>;
   disabled: boolean;
 }
 export function KushkiHostedFields({ payment, config, onToken, disabled }: Props) {
@@ -19,6 +21,7 @@ export function KushkiHostedFields({ payment, config, onToken, disabled }: Props
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [retry, setRetry] = useState(0);
+  const card = useRef<CardTerms | undefined>(undefined);
   useEffect(() => {
     let cancelled = false;
     mounted.current = true;
@@ -96,7 +99,11 @@ export function KushkiHostedFields({ payment, config, onToken, disabled }: Props
     setError(null);
     try {
       const { token } = await instance.current.requestToken();
-      if (mounted.current) await onToken(token);
+      if (mounted.current) {
+        // Sin diferido se conserva la llamada de un solo argumento.
+        if (card.current) await onToken(token, card.current);
+        else await onToken(token);
+      }
     } catch {
       if (mounted.current)
         setError(
@@ -117,6 +124,12 @@ export function KushkiHostedFields({ payment, config, onToken, disabled }: Props
         <div id={`${prefix}-expiry`} data-hosted-field className="min-h-20" />
         <div id={`${prefix}-cvv`} data-hosted-field className="min-h-20" />
       </div>
+      <DeferredSelector
+        disabled={disabled || busy}
+        onChange={(value) => {
+          card.current = value;
+        }}
+      />
       {!ready && !error ? <p role="status">Cargando formulario seguro…</p> : null}
       {error ? (
         <div>

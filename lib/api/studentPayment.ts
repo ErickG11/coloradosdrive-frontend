@@ -6,6 +6,7 @@ import type {
   PaymentQuote,
   AdminPaymentData,
 } from "@/types/studentPayment";
+import type { CardTerms, DeferredOption, InstallmentAccount } from "@/types/installments";
 const ROOT = "/estudiantes/inscripcion/pagos";
 const options = () => ({ signal: AbortSignal.timeout(45_000), cache: "no-store" as const });
 export const studentPaymentApi = {
@@ -22,8 +23,37 @@ export const studentPaymentApi = {
   get: (id: string) => api.get<StudentPayment>(`${ROOT}/${encodeURIComponent(id)}`, options()),
   simulate: (id: string, resultado: "aprobado" | "rechazado" | "pendiente") =>
     api.post<StudentPayment>(`${ROOT}/${encodeURIComponent(id)}/simular`, { resultado }, options()),
-  charge: (id: string, token: string) =>
-    api.post<StudentPayment>(`${ROOT}/${encodeURIComponent(id)}/cobrar`, { token }, options()),
+  charge: (id: string, token: string, card?: CardTerms) =>
+    api.post<StudentPayment>(
+      `${ROOT}/${encodeURIComponent(id)}/cobrar`,
+      { token, ...card },
+      options(),
+    ),
+  deferred: (bin: string) =>
+    api.get<{ opciones: DeferredOption[] }>(
+      `${ROOT}/diferido/${encodeURIComponent(bin)}`,
+      options(),
+    ),
+  installments: () => api.get<{ matriculas: InstallmentAccount[] }>(`${ROOT}/cuotas`, options()),
+  payInstallment: (id: string, attemptKey: string) =>
+    api.post<StudentPayment>(
+      `${ROOT}/cuotas/${encodeURIComponent(id)}/pagar`,
+      { attemptKey },
+      options(),
+    ),
+};
+export const adminInstallmentApi = {
+  list: (studentId: string) =>
+    api.get<{ matriculas: InstallmentAccount[] }>(
+      `/admin/pagos/alumnos/${encodeURIComponent(studentId)}/cuotas`,
+      options(),
+    ),
+  define: (enrollmentId: string, cuotas: { montoCentavos: number; vence: string }[]) =>
+    api.put<void>(
+      `/admin/pagos/matriculas/${encodeURIComponent(enrollmentId)}/cuotas`,
+      { cuotas },
+      options(),
+    ),
 };
 export const adminPaymentApi = {
   get: (studentId: string) =>
@@ -44,6 +74,8 @@ const messages: Record<string, string> = {
   PAGO_CONCURRENTE: "El pago se está actualizando. Consulta su estado antes de reintentar.",
   PAGO_EN_ESCUELA: "La escuela registrará tu pago en efectivo.",
   PAGO_MONTO_DISTINTO: "El importe no coincide. Contacta a la escuela antes de pagar de nuevo.",
+  CRONOGRAMA_DESACTUALIZADO: "La escuela debe actualizar tu cronograma antes de pagar en línea.",
+  CRONOGRAMA_NO_SUMA: "Las cuotas deben sumar exactamente el saldo pendiente.",
   SIMULACION_DESHABILITADA: "El checkout simulado no está disponible.",
   LIMITE_PETICIONES: "Demasiadas solicitudes. Espera unos minutos antes de reintentar.",
 };

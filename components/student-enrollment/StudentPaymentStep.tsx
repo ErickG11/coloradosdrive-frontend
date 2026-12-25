@@ -12,6 +12,7 @@ import type { PaymentConfiguration, PaymentQuote } from "@/types/studentPayment"
 import type { useStudentPayment } from "./useStudentPayment";
 import type { useStudentReservation } from "./useStudentReservation";
 import { useToast } from "@/components/ui/Toast";
+import type { CardTerms } from "@/types/installments";
 const HostedFields = dynamic(
   () => import("./KushkiHostedFields").then((m) => m.KushkiHostedFields),
   { ssr: false },
@@ -94,14 +95,16 @@ export function StudentPaymentStep({ state, reservation, onBack, courseLabel }: 
       setBusy(false);
     }
   }
-  async function charge(token: string) {
+  async function charge(token: string, card?: CardTerms) {
     if (!current || mutation.current) return;
     mutation.current = true;
     setBusy(true);
     setSent(true);
     setError(null);
     try {
-      const payment = await studentPaymentApi.charge(current.id, token);
+      const payment = card
+        ? await studentPaymentApi.charge(current.id, token, card)
+        : await studentPaymentApi.charge(current.id, token);
       state.accept(payment);
       if (payment.estado === "aprobado") toast.success("Pago confirmado.");
       reservation.refetch();
@@ -186,7 +189,7 @@ export function StudentPaymentStep({ state, reservation, onBack, courseLabel }: 
                 <dd>{paymentMoney(amount.recargoCentavos)}</dd>
               </div>
               <div>
-                <dt>IVA</dt>
+                <dt>IVA {current?.ivaTarifa ?? config?.ivaTarifa ?? 0}%</dt>
                 <dd>{paymentMoney(amount.ivaCentavos)}</dd>
               </div>
               <div>
