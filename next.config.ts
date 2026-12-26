@@ -89,6 +89,10 @@ const nextConfig: NextConfig = {
         source: "/student/inscripcion",
         headers: [{ key: "Content-Security-Policy-Report-Only", value: paymentCsp }],
       },
+      {
+        source: "/student/cuotas",
+        headers: [{ key: "Content-Security-Policy-Report-Only", value: paymentCsp }],
+      },
     ];
   },
 };

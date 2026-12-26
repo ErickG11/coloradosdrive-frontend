@@ -25,6 +25,7 @@ import {
   type WizardStep,
 } from "./wizardTypes";
 import { useToast } from "@/components/ui/Toast";
+import { AdminInstallments } from "@/components/payments/AdminInstallments";
 
 interface Draft {
   student: StudentData;
@@ -334,6 +335,10 @@ export function EnrollmentWizard() {
               }}
             />
           )}
+          {/* Con saldo, las cuotas se definen al terminar la matrícula. */}
+          {step === 5 && result && detailsChoice?.pago.modalidad === "abono" ? (
+            <AdminInstallments studentId={result.studentId} enrollmentId={result.enrollmentId} />
+          ) : null}
           {step === 5 && course && practice && detailsChoice && (
             <StepConfirmar
               student={student}

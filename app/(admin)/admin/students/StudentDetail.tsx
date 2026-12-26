@@ -7,6 +7,7 @@ import Link from "next/link";
 import { AdminPlanChangePanel } from "@/components/student-enrollment/AdminPlanChangePanel";
 import { StudentEnrollmentAccess } from "./StudentEnrollmentAccess";
 import { AdminPaymentActions } from "@/components/student-enrollment/AdminPaymentActions";
+import { AdminInstallments } from "@/components/payments/AdminInstallments";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button, Card, Modal, buttonClassName } from "@/components/ui";
@@ -304,6 +305,7 @@ export function StudentProfile({
                   onChanged={onPaymentChanged}
                 />
               ) : null}
+              {!student.financialRestricted ? <AdminInstallments studentId={student.id} /> : null}
               {!student.financialRestricted ? (
                 <Card title="Comprobantes de pago">
                   <ReceiptList studentId={student.id} />

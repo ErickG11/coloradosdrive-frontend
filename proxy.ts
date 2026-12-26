@@ -85,6 +85,7 @@ export async function proxy(request: NextRequest) {
       !changePage &&
       request.nextUrl.pathname !== "/student/certificado" &&
       request.nextUrl.pathname !== "/student/comprobantes" &&
+      request.nextUrl.pathname !== "/student/cuotas" &&
       request.nextUrl.pathname !== "/student/inscripcion" &&
       !request.nextUrl.pathname.startsWith("/student/inscripcion/")
     ) {

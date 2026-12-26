@@ -14,12 +14,16 @@ export interface StudentPayment {
   serverNow: string;
   requiereRevision: boolean;
   puedeCobrar?: boolean;
+  concepto?: "reserva" | "cuota";
+  diferidoMeses?: number;
+  ivaTarifa?: number;
   correoEnviado?: boolean;
 }
 export interface PaymentConfiguration {
   proveedor: StudentPayment["proveedor"];
   publicKey: string | null;
   inTest: boolean;
+  ivaTarifa?: number;
 }
 export type PaymentQuote = Pick<
   StudentPayment,
