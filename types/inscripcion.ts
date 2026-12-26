@@ -116,7 +116,7 @@ export interface InscripcionConfig {
 export interface VerificarCorreoInput {
   correo: string;
   courseId: string;
-  // El widget Turnstile aún no se carga (F43): con CAPTCHA_PROVIDER=off es opcional.
+  // Solo se envía cuando la configuración pública indica captcha "turnstile".
   captchaToken?: string;
 }
 

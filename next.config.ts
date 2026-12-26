@@ -20,12 +20,16 @@ const conexiones = ["'self'", origenApi, origenSupabase, origenSupabaseWs].filte
 );
 
 // CSP en modo Report-Only: informa de violaciones sin bloquear nada mientras se afina.
-// No permite el script de Turnstile: se añade en F43 junto con el widget.
+// Turnstile va en la política general porque a /inscripcion se llega navegando sin recargar
+// el documento, así que rige la CSP de la página de entrada.
 // 'unsafe-inline' en script/style lo requiere Next.js (hidratación y estilos en línea)
 // mientras no se use una CSP con nonce.
+const turnstile = "https://challenges.cloudflare.com";
+
 const cspReportOnly = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline' ${turnstile}`,
+  `frame-src 'self' ${turnstile}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob:${origenSupabase ? ` ${origenSupabase}` : ""}`,
   "font-src 'self' data:",
@@ -37,17 +41,20 @@ const cspReportOnly = [
 ].join("; ");
 
 // Hosted Fields solo en la página del pago; el SDK se importa al montar Paso3.
-const paymentCsp =
-  cspReportOnly
-    .replace(
-      "script-src 'self' 'unsafe-inline'",
-      "script-src 'self' 'unsafe-inline' https://cdn.sift.com https://*.cardinalcommerce.com",
-    )
-    .replace(
-      `connect-src ${conexiones.join(" ")}`,
-      `connect-src ${conexiones.join(" ")} https://api-uat.kushkipagos.com https://api.kushkipagos.com https://*.cardinalcommerce.com https://*.sift.com`,
-    ) +
-  "; frame-src 'self' https://spa-js-inputs.kushkipagos.com https://uat-spa-js-inputs.kushkipagos.ninja https://*.cardinalcommerce.com";
+// Una directiva repetida se ignora: frame-src se sustituye, no se añade.
+const paymentCsp = cspReportOnly
+  .replace(
+    "script-src 'self' 'unsafe-inline'",
+    "script-src 'self' 'unsafe-inline' https://cdn.sift.com https://*.cardinalcommerce.com",
+  )
+  .replace(
+    `connect-src ${conexiones.join(" ")}`,
+    `connect-src ${conexiones.join(" ")} https://api-uat.kushkipagos.com https://api.kushkipagos.com https://*.cardinalcommerce.com https://*.sift.com`,
+  )
+  .replace(
+    `frame-src 'self' ${turnstile}`,
+    `frame-src 'self' ${turnstile} https://spa-js-inputs.kushkipagos.com https://uat-spa-js-inputs.kushkipagos.ninja https://*.cardinalcommerce.com`,
+  );
 
 const nextConfig: NextConfig = {
   // No generar AGENTS.md/CLAUDE.md en cada `next dev`.
