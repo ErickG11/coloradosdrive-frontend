@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
+import { useMounted } from "@/hooks/useMounted";
 import { adminInstallmentApi, paymentError, paymentMoney } from "@/lib/api/studentPayment";
 import { parseCents } from "@/app/(admin)/admin/enrollments/wizard/payment";
 import type { InstallmentAccount } from "@/types/installments";
@@ -29,6 +30,7 @@ function ScheduleEditor({
   );
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const mounted = useMounted();
   const target = (account.saldoCentavos ?? 0) - fixed;
   const total = rows.reduce((sum, r) => sum + (parseCents(r.monto) ?? 0), 0);
   const valid = rows.every((r) => !!parseCents(r.monto) && !!r.vence) && total === target;
@@ -43,11 +45,11 @@ function ScheduleEditor({
         rows.map((r) => ({ montoCentavos: parseCents(r.monto)!, vence: r.vence })),
       );
       await onSaved();
-      setMessage("Cronograma guardado.");
+      if (mounted()) setMessage("Cronograma guardado.");
     } catch (e) {
-      setMessage(paymentError(e));
+      if (mounted()) setMessage(paymentError(e));
     } finally {
-      setBusy(false);
+      if (mounted()) setBusy(false);
     }
   }
   return (
@@ -109,16 +111,18 @@ export function AdminInstallments({
   const [accounts, setAccounts] = useState<InstallmentAccount[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+  const mounted = useMounted();
   const load = useCallback(async () => {
     try {
       const data = await adminInstallmentApi.list(studentId);
+      if (!mounted()) return;
       setAccounts(data.matriculas);
       setVersion((v) => v + 1);
       setError(null);
     } catch (e) {
-      setError(paymentError(e));
+      if (mounted()) setError(paymentError(e));
     }
-  }, [studentId]);
+  }, [studentId, mounted]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial desde la API
     void load();

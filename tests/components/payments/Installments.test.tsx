@@ -48,6 +48,33 @@ describe("cuotas", () => {
     expect(define).toHaveBeenCalledWith("m1", [{ montoCentavos: 20000, vence: "2035-01-31" }]);
   });
 
+  it.each(["resuelve", "falla"])(
+    "no actualiza estado si la consulta %s después de desmontar",
+    async (outcome) => {
+      let finish = () => {};
+      vi.spyOn(adminInstallmentApi, "list").mockReturnValue(
+        new Promise((resolve, reject) => {
+          finish = () =>
+            outcome === "resuelve" ? resolve({ matriculas: [account] }) : reject(new Error("red"));
+        }),
+      );
+      const rejections = vi.fn();
+      process.on("unhandledRejection", rejections);
+      const view = render(<AdminInstallments studentId="s1" />);
+      view.unmount();
+      // Como en CI: el entorno ya no existe cuando llega la respuesta.
+      vi.stubGlobal("window", undefined);
+      try {
+        finish();
+        await new Promise((done) => setTimeout(done, 20));
+      } finally {
+        vi.unstubAllGlobals();
+        process.off("unhandledRejection", rejections);
+      }
+      expect(rejections).not.toHaveBeenCalled();
+    },
+  );
+
   it("el alumno elige una cuota y la inicia sin marcarla pagada", async () => {
     vi.spyOn(studentPaymentApi, "installments").mockResolvedValue({ matriculas: [account] });
     vi.spyOn(studentPaymentApi, "config").mockResolvedValue({

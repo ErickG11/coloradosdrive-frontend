@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import { useMounted } from "@/hooks/useMounted";
 import { studentPaymentApi, paymentError } from "@/lib/api/studentPayment";
 import type { CardTerms, DeferredOption } from "@/types/installments";
 
@@ -37,16 +38,17 @@ export function DeferredSelector({
   const [selected, setSelected] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const mounted = useMounted();
   async function search() {
     setBusy(true);
     setError(null);
     try {
       const { opciones } = await studentPaymentApi.deferred(bin);
-      setList(choices(opciones));
+      if (mounted()) setList(choices(opciones));
     } catch (e) {
-      setError(paymentError(e));
+      if (mounted()) setError(paymentError(e));
     } finally {
-      setBusy(false);
+      if (mounted()) setBusy(false);
     }
   }
   return (

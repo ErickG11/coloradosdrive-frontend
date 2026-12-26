@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { useMounted } from "@/hooks/useMounted";
 import { studentPaymentApi, paymentError, paymentMoney } from "@/lib/api/studentPayment";
 import type { PaymentConfiguration, StudentPayment } from "@/types/studentPayment";
 import type { CardTerms, InstallmentAccount } from "@/types/installments";
@@ -22,6 +23,7 @@ export function StudentInstallments() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const mutation = useRef(false);
+  const mounted = useMounted();
 
   const load = useCallback(async () => {
     try {
@@ -29,12 +31,13 @@ export function StudentInstallments() {
         studentPaymentApi.installments(),
         studentPaymentApi.config(),
       ]);
+      if (!mounted()) return;
       setAccounts(list.matriculas);
       setConfig(settings);
     } catch (e) {
-      setError(paymentError(e));
+      if (mounted()) setError(paymentError(e));
     }
-  }, []);
+  }, [mounted]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial desde la API
     void load();
@@ -48,13 +51,14 @@ export function StudentInstallments() {
       void studentPaymentApi
         .get(pendingId)
         .then((result) => {
+          if (!mounted()) return;
           setPayment(result);
           if (result.estado !== "pendiente") void load();
         })
         .catch(() => undefined);
     }, 10_000);
     return () => window.clearInterval(timer);
-  }, [pendingId, load]);
+  }, [pendingId, load, mounted]);
 
   async function run(action: () => Promise<StudentPayment>) {
     if (mutation.current) return;
@@ -63,14 +67,16 @@ export function StudentInstallments() {
     setError(null);
     try {
       const result = await action();
+      if (!mounted()) return;
       setPayment(result);
       if (result.estado !== "pendiente") await load();
     } catch (e) {
+      if (!mounted()) return;
       setError(paymentError(e));
       await load();
     } finally {
       mutation.current = false;
-      setBusy(false);
+      if (mounted()) setBusy(false);
     }
   }
   function pay(installmentId: string) {
