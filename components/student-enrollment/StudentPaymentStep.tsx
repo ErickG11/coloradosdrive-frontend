@@ -1,13 +1,15 @@
 "use client";
-import { StudentEmptyState } from "@/components/student-shared/StudentEmptyState";
-import { EnrollmentIcon } from "@/components/inscripcion/EnrollmentVisual";
-import flowStyles from "@/components/inscripcion/enrollment-flow.module.css";
-import visual from "@/components/inscripcion/enrollment-surface.module.css";
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { studentPaymentApi, paymentError, paymentMoney } from "@/lib/api/studentPayment";
+import { studentPaymentApi, paymentError } from "@/lib/api/studentPayment";
+import { shortDate } from "@/lib/utils/shortDate";
+import { PaymentStatus } from "@/components/payments/PaymentStatus";
+import { PaymentSteps } from "@/components/payments/PaymentSteps";
+import { PaymentSummary } from "@/components/payments/PaymentSummary";
+import { TestSimulator } from "@/components/payments/TestSimulator";
+import styles from "@/components/payments/payments.module.css";
 import type { PaymentConfiguration, PaymentQuote } from "@/types/studentPayment";
 import type { useStudentPayment } from "./useStudentPayment";
 import type { useStudentReservation } from "./useStudentReservation";
@@ -123,135 +125,79 @@ export function StudentPaymentStep({ state, reservation, onBack, courseLabel }: 
     void start();
   }
   const amount: PaymentQuote | null = current ?? quote;
+  const plan = reservation.reservation?.plan;
+  const practices = plan?.dias.length
+    ? `Prácticas del ${shortDate(plan.dias[0].fecha)} al ${shortDate(plan.ultimaFecha)}, desde las ${plan.horaInicio}. ${plan.totalHoras} horas.`
+    : null;
+  const failure = error ?? state.error;
+  const card =
+    current?.estado === "pendiente" &&
+    current.proveedor === "kushki" &&
+    current.puedeCobrar === true &&
+    !!config?.publicKey &&
+    !sent;
   return (
-    <Card title="Pago" className={visual.payment} data-payment-state={current?.estado}>
-      {current?.estado === "aprobado" ? (
-        <div role="status">
-          <span className={flowStyles.success}>
-            <EnrollmentIcon name="check" />
-          </span>
-          <h3 className="font-semibold text-status-success">
-            Pago confirmado. Tu matrícula está activa.
-          </h3>
-          <p className="mt-2">
-            Tu matrícula pagada habilita desde ahora contenidos, exámenes y todos los módulos del
-            alumno. Tus prácticas conservan sus fechas y el acceso cierra al terminar tu período.
-          </p>
-          {current.correoEnviado ? <p className="mt-2">Enviamos tu correo de bienvenida.</p> : null}
-        </div>
-      ) : current?.estado === "revision" ? (
-        <div role="alert">
-          <h3 className="font-semibold text-status-warning">
-            Recibimos tu pago y requiere revisión
-          </h3>
-          <p className="mt-2">
-            Contacta a la escuela con la referencia {current.id}. No realices otro pago.
-          </p>
-        </div>
-      ) : (
-        <>
-          <section
-            aria-label="Resumen del pedido"
-            className="mb-5 grid gap-3 rounded-md border border-border bg-bg-sunken p-4"
-          >
-            <h3 className="flex items-center gap-2 font-semibold">
-              <span className="h-5 w-5">
-                <EnrollmentIcon name="payment" />
-              </span>
-              Tu pedido
-            </h3>
-            <p className="text-sm">
-              {courseLabel ? `Curso Tipo ${courseLabel}` : "Tu curso de conducción"}
-            </p>
-            {reservation.reservation?.plan ? (
-              <p className="text-sm text-text-secondary">
-                Prácticas: {reservation.reservation.plan.dias[0]?.fecha} al{" "}
-                {reservation.reservation.plan.ultimaFecha} · Desde las{" "}
-                {reservation.reservation.plan.horaInicio} ·{" "}
-                {reservation.reservation.plan.totalHoras} horas
-              </p>
-            ) : null}
-            <p className="flex items-center gap-2 text-xs text-text-secondary">
-              <span className="h-4 w-4">
-                <EnrollmentIcon name="shield" />
-              </span>
-              Pago seguro. Confirma el importe antes de continuar.
-            </p>
-          </section>
-          {amount ? (
-            <dl className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <dt>Precio del curso</dt>
-                <dd className="font-semibold">{paymentMoney(amount.subtotalCentavos)}</dd>
-              </div>
-              <div>
-                <dt>Recargo</dt>
-                <dd>{paymentMoney(amount.recargoCentavos)}</dd>
-              </div>
-              <div>
-                <dt>IVA {current?.ivaTarifa ?? config?.ivaTarifa ?? 0}%</dt>
-                <dd>{paymentMoney(amount.ivaCentavos)}</dd>
-              </div>
-              <div>
-                <dt>Total a pagar</dt>
-                <dd className="text-xl font-semibold">{paymentMoney(amount.totalCentavos)}</dd>
-              </div>
-            </dl>
-          ) : (
-            <p role="status">Consultando importe…</p>
-          )}
-          {current?.estado === "rechazado" ? (
-            <StudentEmptyState
-              title="No se pudo completar el pago"
-              description="El pago fue rechazado. Tu matrícula sigue pendiente."
-              icon={<EnrollmentIcon name="payment" />}
-              actions={
-                <Button
-                  className="mt-3"
-                  disabled={!reservation.live || busy || !!state.error}
-                  onClick={retry}
-                >
-                  Crear otro intento
-                </Button>
-              }
+    <div className={styles.checkout} data-payment-state={current?.estado}>
+      <PaymentSteps
+        current={current?.estado === "aprobado" ? 2 : 1}
+        onSchedule={busy ? undefined : onBack}
+      />
+      <div className={styles.columns}>
+        <aside className={styles.summary}>
+          <PaymentSummary
+            title={courseLabel ? `Curso Tipo ${courseLabel}` : "Tu curso de conducción"}
+            practices={practices}
+            amount={amount}
+            vatRate={current?.ivaTarifa ?? config?.ivaTarifa ?? 0}
+          />
+        </aside>
+        <Card title="Pago" className={styles.main}>
+          {current?.estado === "aprobado" ? (
+            <PaymentStatus
+              tone="success"
+              title="Pago confirmado. Tu matrícula está activa."
+              next="Ya puedes entrar a tus contenidos, exámenes y horarios de práctica. Tu comprobante está en «Mis comprobantes»."
+              reference={current.id}
+            >
+              {current.correoEnviado ? (
+                <p className="mt-2 text-sm">Enviamos tu correo de bienvenida.</p>
+              ) : null}
+            </PaymentStatus>
+          ) : current?.estado === "revision" ? (
+            <PaymentStatus
+              tone="warning"
+              title="Recibimos tu pago y requiere revisión"
+              next="No realices otro pago. Escribe a la escuela y envíale esta referencia."
+              reference={current.id}
             />
+          ) : current?.estado === "rechazado" ? (
+            <PaymentStatus
+              tone="error"
+              title="No se pudo completar el pago"
+              next="Tu matrícula sigue pendiente. Revisa los datos de tu tarjeta o usa otra, y crea otro intento."
+              reference={current.id}
+            >
+              <Button
+                className="mt-3"
+                disabled={!reservation.live || busy || !!state.error}
+                onClick={retry}
+              >
+                Crear otro intento
+              </Button>
+            </PaymentStatus>
           ) : current?.estado === "pendiente" ? (
-            <div className="mt-5">
-              <p role="status" className="font-semibold">
-                Pago pendiente de confirmación
-              </p>
-              <p className="mt-2">
-                No inicies otro pago. Conservamos el intento y consultamos su estado.
-              </p>
-              <p className="mt-2 break-all text-sm text-text-secondary">Referencia: {current.id}</p>
-              {current.proveedor === "simulado" ? (
-                <div className="mt-4 rounded-sm border border-border p-4">
-                  <h3 className="font-semibold">Checkout simulado · pruebas locales</h3>
-                  <p className="mt-2 text-sm">
-                    Elige el resultado para probar el flujo. No se cobra dinero ni se usa una
-                    tarjeta.
-                  </p>
-                  <div className="mt-4 flex flex-wrap gap-3">
-                    {(["aprobado", "rechazado", "pendiente"] as const).map((result) => (
-                      <Button
-                        key={result}
-                        disabled={busy}
-                        variant={result === "aprobado" ? "primary" : "secondary"}
-                        onClick={() => void resolve(result)}
-                      >
-                        {result === "aprobado"
-                          ? "Aprobar"
-                          : result === "rechazado"
-                            ? "Rechazar"
-                            : "Dejar pendiente"}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-              ) : current.proveedor === "kushki" &&
-                current.puedeCobrar === true &&
-                config?.publicKey &&
-                !sent ? (
+            <>
+              <PaymentStatus
+                tone="info"
+                title={card ? "Escribe los datos de tu tarjeta" : "Pago pendiente de confirmación"}
+                next={
+                  card
+                    ? "Los datos de la tarjeta van directo a Kushki; la escuela no los guarda."
+                    : "No inicies otro pago. Revisamos el estado solos; también puedes pulsar «Actualizar pago»."
+                }
+                reference={current.id}
+              />
+              {card && config ? (
                 <HostedFields
                   key={current.id}
                   payment={current}
@@ -260,58 +206,66 @@ export function StudentPaymentStep({ state, reservation, onBack, courseLabel }: 
                   disabled={busy || !reservation.live || !!state.error}
                 />
               ) : null}
-            </div>
+              {current.proveedor === "simulado" ? (
+                <TestSimulator busy={busy} onResolve={(result) => void resolve(result)} />
+              ) : null}
+            </>
           ) : config?.proveedor === "manual" ? (
-            <p className="mt-5">
-              Realiza el pago en efectivo en la escuela. Un administrador lo registrará y activará
-              tu matrícula.
-            </p>
+            <PaymentStatus
+              tone="info"
+              title="Paga en la escuela"
+              next="Acércate a pagar en efectivo. Un administrador registra el pago y activa tu matrícula."
+            />
           ) : (
-            <Button
-              className="mt-5"
-              isLoading={busy}
-              disabled={
-                !amount || !config || !reservation.live || !state.ready || !!state.error || !!error
-              }
-              onClick={() => void start()}
-            >
-              Iniciar pago
-            </Button>
+            <>
+              <p className="text-sm text-text-secondary">
+                Revisa el resumen. Tu horario queda apartado mientras completas el pago.
+              </p>
+              <Button
+                className="mt-4"
+                isLoading={busy}
+                disabled={!amount || !config || !reservation.live || !state.ready || !!failure}
+                onClick={() => void start()}
+              >
+                Iniciar pago
+              </Button>
+            </>
           )}
-        </>
-      )}
-      {error || state.error ? (
-        <StudentEmptyState
-          icon={<EnrollmentIcon name="payment" />}
-          title="No pudimos confirmar el estado del pago"
-          description={error ?? state.error ?? "Consulta el estado antes de volver a intentar."}
-          actions={
-            <Button
-              className="mt-3"
-              variant="secondary"
-              disabled={busy}
-              onClick={() => {
-                setError(null);
-                setReload((v) => v + 1);
-                state.refresh();
-                reservation.refetch();
-              }}
-            >
-              Consultar estado
+          {failure ? (
+            <div className="mt-5">
+              <PaymentStatus
+                tone="error"
+                title="No pudimos confirmar el estado del pago"
+                next={failure}
+              >
+                <Button
+                  className="mt-3"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    setError(null);
+                    setReload((v) => v + 1);
+                    state.refresh();
+                    reservation.refetch();
+                  }}
+                >
+                  Consultar estado
+                </Button>
+              </PaymentStatus>
+            </div>
+          ) : null}
+          <div className="mt-6 flex flex-wrap gap-3 border-t border-border pt-4">
+            <Button variant="secondary" disabled={busy} onClick={onBack}>
+              Revisar horario
             </Button>
-          }
-        />
-      ) : null}
-      <div className="mt-5 flex flex-wrap gap-3">
-        <Button variant="secondary" disabled={busy} onClick={onBack}>
-          Revisar horario
-        </Button>
-        {current ? (
-          <Button variant="secondary" disabled={busy} onClick={state.refresh}>
-            Actualizar pago
-          </Button>
-        ) : null}
+            {current ? (
+              <Button variant="secondary" disabled={busy} onClick={state.refresh}>
+                Actualizar pago
+              </Button>
+            ) : null}
+          </div>
+        </Card>
       </div>
-    </Card>
+    </div>
   );
 }

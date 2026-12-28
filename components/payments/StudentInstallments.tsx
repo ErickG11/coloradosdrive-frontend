@@ -7,7 +7,12 @@ import { useMounted } from "@/hooks/useMounted";
 import { studentPaymentApi, paymentError, paymentMoney } from "@/lib/api/studentPayment";
 import type { PaymentConfiguration, StudentPayment } from "@/types/studentPayment";
 import type { CardTerms, InstallmentAccount } from "@/types/installments";
-import { dueDate, INSTALLMENT_LABEL, PAYMENT_LABEL } from "./installmentFormat";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { dueDate, INSTALLMENT_LABEL, INSTALLMENT_TONE, PAYMENT_LABEL } from "./installmentFormat";
+import { PaymentStatus } from "./PaymentStatus";
+import { PaymentSummary } from "./PaymentSummary";
+import { TestSimulator } from "./TestSimulator";
+import styles from "./payments.module.css";
 
 const HostedFields = dynamic(
   () =>
@@ -91,100 +96,127 @@ export function StudentInstallments() {
   }
 
   if (!accounts)
-    return error ? <p role="alert">{error}</p> : <p role="status">Consultando tus cuotas…</p>;
+    return error ? (
+      <PaymentStatus tone="error" title="No pudimos consultar tus cuotas" next={error}>
+        <Button className="mt-3" variant="secondary" onClick={() => void load()}>
+          Reintentar
+        </Button>
+      </PaymentStatus>
+    ) : (
+      <p role="status">Consultando tus cuotas…</p>
+    );
   if (!accounts.length) return <p>No tienes matrículas con saldo registrado.</p>;
+  const vat = payment?.ivaTarifa ?? config?.ivaTarifa ?? 0;
+  const card =
+    payment?.estado === "pendiente" &&
+    payment.proveedor === "kushki" &&
+    !!payment.puedeCobrar &&
+    !!config?.publicKey &&
+    !sent;
   return (
-    <div className="space-y-5">
-      {error ? <p role="alert">{error}</p> : null}
+    <div className="grid gap-5">
+      {error ? <PaymentStatus tone="error" title="No se pudo continuar" next={error} /> : null}
       {payment ? (
-        <Card title="Pago de cuota">
-          <p>
-            {paymentMoney(payment.totalCentavos)} · IVA{" "}
-            {payment.ivaTarifa ?? config?.ivaTarifa ?? 0}%
-            {payment.recargoCentavos
-              ? ` · incluye recargo ${paymentMoney(payment.recargoCentavos)}`
-              : ""}
-          </p>
-          {payment.estado === "aprobado" ? (
-            <p role="status" className="mt-2 font-semibold text-status-success">
-              Pago confirmado. Tu comprobante está en Mis comprobantes y te lo enviamos por correo.
-            </p>
-          ) : payment.estado === "rechazado" ? (
-            <p role="alert" className="mt-2">
-              El pago no se completó. Tu saldo no cambió; puedes intentarlo de nuevo.
-            </p>
-          ) : payment.estado === "revision" ? (
-            <p role="alert" className="mt-2">
-              Recibimos tu pago y requiere revisión. No pagues otra vez; contacta a la escuela.
-            </p>
-          ) : (
-            <>
-              <p role="status" className="mt-2">
-                Pendiente de confirmación. No inicies otro pago.
-              </p>
-              {payment.proveedor === "simulado" ? (
-                <div className="mt-4 flex flex-wrap gap-3">
-                  <Button
-                    disabled={busy}
-                    onClick={() =>
-                      void run(() => studentPaymentApi.simulate(payment.id, "aprobado"))
-                    }
-                  >
-                    Aprobar (simulado)
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    disabled={busy}
-                    onClick={() =>
-                      void run(() => studentPaymentApi.simulate(payment.id, "rechazado"))
-                    }
-                  >
-                    Rechazar (simulado)
-                  </Button>
-                </div>
-              ) : payment.puedeCobrar && config?.publicKey && !sent ? (
-                <HostedFields
-                  key={payment.id}
-                  payment={payment}
-                  config={config}
-                  onToken={charge}
-                  disabled={busy}
+        <div className={styles.columns}>
+          <aside className={styles.summary}>
+            <PaymentSummary title="Pago de cuota" amount={payment} vatRate={vat} />
+          </aside>
+          <Card className={styles.main}>
+            {payment.estado === "aprobado" ? (
+              <PaymentStatus
+                tone="success"
+                title="Pago confirmado"
+                next="Tu comprobante está en «Mis comprobantes» y te lo enviamos por correo."
+                reference={payment.id}
+              />
+            ) : payment.estado === "rechazado" ? (
+              <PaymentStatus
+                tone="error"
+                title="El pago no se completó"
+                next="Tu saldo no cambió. Elige la cuota y vuelve a intentarlo."
+                reference={payment.id}
+              />
+            ) : payment.estado === "revision" ? (
+              <PaymentStatus
+                tone="warning"
+                title="Recibimos tu pago y requiere revisión"
+                next="No pagues otra vez. Escribe a la escuela y envíale esta referencia."
+                reference={payment.id}
+              />
+            ) : (
+              <>
+                <PaymentStatus
+                  tone="info"
+                  title={card ? "Escribe los datos de tu tarjeta" : "Pendiente de confirmación"}
+                  next={
+                    card
+                      ? "Los datos de la tarjeta van directo a Kushki; la escuela no los guarda."
+                      : "No inicies otro pago. Revisamos el estado solos."
+                  }
+                  reference={payment.id}
                 />
-              ) : null}
-            </>
-          )}
-        </Card>
+                {card && config ? (
+                  <HostedFields
+                    key={payment.id}
+                    payment={payment}
+                    config={config}
+                    onToken={charge}
+                    disabled={busy}
+                  />
+                ) : null}
+                {payment.proveedor === "simulado" ? (
+                  <TestSimulator
+                    busy={busy}
+                    onResolve={(result) =>
+                      void run(() => studentPaymentApi.simulate(payment.id, result))
+                    }
+                  />
+                ) : null}
+              </>
+            )}
+          </Card>
+        </div>
       ) : null}
       {accounts.map((account) => (
         <Card key={account.enrollmentId} title={`Curso Tipo ${account.tipo ?? "—"}`}>
-          <p className="font-semibold">
-            Saldo pendiente:{" "}
-            {account.saldoCentavos === null ? "por definir" : paymentMoney(account.saldoCentavos)}
+          <p className="text-sm text-text-secondary">Saldo pendiente</p>
+          <p className="font-display text-2xl font-semibold tabular-nums">
+            {account.saldoCentavos === null ? "Por definir" : paymentMoney(account.saldoCentavos)}
           </p>
           {account.saldoCentavos && !account.cronogramaVigente ? (
             <p className="mt-2 text-sm">
               La escuela todavía no ha definido (o actualizado) tus cuotas.
             </p>
           ) : null}
-          <ul className="mt-3 grid gap-3">
+          <ul className="mt-4 divide-y divide-border border-y border-border">
             {account.cuotas.map((cuota) => (
-              <li
-                key={cuota.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-border p-3"
-              >
-                <div>
-                  <p className="font-semibold">
-                    Cuota {cuota.numero} · {paymentMoney(cuota.montoCentavos)}
+              <li key={cuota.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
+                <div className="min-w-0 flex-1 basis-48">
+                  <p className="flex flex-wrap items-center gap-2 font-semibold">
+                    Cuota {cuota.numero}
+                    <StatusBadge
+                      status={cuota.estado}
+                      tone={INSTALLMENT_TONE[cuota.estado]}
+                      label={INSTALLMENT_LABEL[cuota.estado]}
+                    />
                   </p>
-                  <p className="text-sm text-text-secondary">
-                    {INSTALLMENT_LABEL[cuota.estado]} · vence {dueDate(cuota.vence)}
+                  <p className="mt-1 text-sm text-text-secondary">
+                    {cuota.estado === "vencida"
+                      ? "Venció el "
+                      : cuota.estado === "pagada"
+                        ? "Vencimiento: "
+                        : "Vence el "}
+                    {dueDate(cuota.vence)}
                     {cuota.estado !== "pagada" && cuota.abonadoCentavos
                       ? ` · faltan ${paymentMoney(cuota.pendienteCentavos)}`
                       : ""}
                   </p>
                 </div>
+                <p className="font-semibold tabular-nums">{paymentMoney(cuota.montoCentavos)}</p>
                 {cuota.estado !== "pagada" && config && config.proveedor !== "manual" ? (
                   <Button
+                    className="max-sm:w-full"
+                    variant="secondary"
                     disabled={busy || !account.cronogramaVigente}
                     onClick={() => pay(cuota.id)}
                   >
@@ -199,11 +231,13 @@ export function StudentInstallments() {
           ) : null}
           {account.pagos.length ? (
             <details className="mt-4">
-              <summary className="cursor-pointer font-semibold">Historial de pagos</summary>
-              <ul className="mt-2 grid gap-1 text-sm">
+              <summary className="min-h-11 cursor-pointer py-2 font-semibold">
+                Historial de pagos
+              </summary>
+              <ul className="grid gap-1 text-sm">
                 {account.pagos.map((p) => (
                   <li key={p.id}>
-                    {dueDate(p.fecha.slice(0, 10))} · {paymentMoney(p.totalCentavos)} ·{" "}
+                    {dueDate(p.fecha)} · {paymentMoney(p.totalCentavos)} ·{" "}
                     {p.proveedor === "manual" ? "Efectivo" : "Tarjeta"}
                     {p.diferidoMeses ? ` a ${p.diferidoMeses} meses` : ""} ·{" "}
                     {PAYMENT_LABEL[p.estado]}

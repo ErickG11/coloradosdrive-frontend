@@ -7,7 +7,8 @@ import { useMounted } from "@/hooks/useMounted";
 import { adminInstallmentApi, paymentError, paymentMoney } from "@/lib/api/studentPayment";
 import { parseCents } from "@/app/(admin)/admin/enrollments/wizard/payment";
 import type { InstallmentAccount } from "@/types/installments";
-import { dueDate, INSTALLMENT_LABEL } from "./installmentFormat";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { dueDate, INSTALLMENT_LABEL, INSTALLMENT_TONE } from "./installmentFormat";
 
 interface Row {
   monto: string;
@@ -45,7 +46,7 @@ function ScheduleEditor({
         rows.map((r) => ({ montoCentavos: parseCents(r.monto)!, vence: r.vence })),
       );
       await onSaved();
-      if (mounted()) setMessage("Cronograma guardado.");
+      if (mounted()) setMessage("Cuotas guardadas.");
     } catch (e) {
       if (mounted()) setMessage(paymentError(e));
     } finally {
@@ -93,7 +94,7 @@ function ScheduleEditor({
           Agregar cuota
         </Button>
         <Button type="button" isLoading={busy} disabled={!valid} onClick={() => void save()}>
-          Guardar cronograma
+          Guardar cuotas
         </Button>
       </div>
       {message ? <p role="status">{message}</p> : null}
@@ -139,17 +140,28 @@ export function AdminInstallments({
             Tipo {account.tipo ?? "—"} · Saldo:{" "}
             {account.saldoCentavos === null ? "por definir" : paymentMoney(account.saldoCentavos)}
           </p>
-          <ul className="mt-2 grid gap-1 text-sm">
-            {account.cuotas.map((c) => (
-              <li key={c.id}>
-                Cuota {c.numero} · {paymentMoney(c.montoCentavos)} · {dueDate(c.vence)} ·{" "}
-                {INSTALLMENT_LABEL[c.estado]}
-                {c.abonadoCentavos && c.estado !== "pagada"
-                  ? ` · abonado ${paymentMoney(c.abonadoCentavos)}`
-                  : ""}
-              </li>
-            ))}
-          </ul>
+          {account.cuotas.length ? (
+            <ul className="mt-2 divide-y divide-border border-y border-border text-sm">
+              {account.cuotas.map((c) => (
+                <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                  <span className="min-w-0 flex-1">
+                    Cuota {c.numero} · {dueDate(c.vence)}
+                    {c.abonadoCentavos && c.estado !== "pagada"
+                      ? ` · abonado ${paymentMoney(c.abonadoCentavos)}`
+                      : ""}
+                  </span>
+                  <span className="font-semibold tabular-nums">
+                    {paymentMoney(c.montoCentavos)}
+                  </span>
+                  <StatusBadge
+                    status={c.estado}
+                    tone={INSTALLMENT_TONE[c.estado]}
+                    label={INSTALLMENT_LABEL[c.estado]}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {account.saldoCentavos ? (
             <ScheduleEditor
               key={`${account.enrollmentId}-${version}`}
