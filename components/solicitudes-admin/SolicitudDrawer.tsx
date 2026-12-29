@@ -7,7 +7,6 @@ export function SolicitudDrawer({
   header,
   children,
   footer,
-  actions,
   onClose,
 }: {
   title: string;
@@ -15,7 +14,6 @@ export function SolicitudDrawer({
   header: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
-  actions?: ReactNode;
   onClose: () => void;
 }) {
   return (
@@ -24,8 +22,9 @@ export function SolicitudDrawer({
       title={title}
       avatar={avatar}
       header={header}
-      actions={actions}
       footer={footer}
+      // Sin relleno superior: las pestañas fijas del detalle deben pegarse al borde del cuerpo.
+      bodyClassName="pt-0"
       onClose={onClose}
     >
       {children}
