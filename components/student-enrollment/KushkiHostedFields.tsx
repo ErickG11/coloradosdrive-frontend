@@ -37,6 +37,7 @@ export function KushkiHostedFields({ payment, config, onToken, disabled }: Props
         const sdk = await init({ publicCredentialId: config.publicKey, inTest: config.inTest });
         if (cancelled) return;
         const computed = getComputedStyle(container);
+        const token = (name: string) => computed.getPropertyValue(name).trim();
         const card = await initCardToken(sdk, {
           currency: "USD",
           isSubscription: false,
@@ -60,15 +61,27 @@ export function KushkiHostedFields({ payment, config, onToken, disabled }: Props
             },
             cvv: { selector: `#${prefix}-cvv`, label: "Código de seguridad", isRequired: true },
           },
+          // Misma tipografía, altura (44px) y foco que los demás campos del sistema.
           styles: {
             input: {
               color: computed.color,
               "font-family": computed.fontFamily,
               "font-size": "16px",
-              padding: "12px",
+              padding: "0 12px",
+              height: "44px",
+              border: `1px solid ${token("--color-border-strong")}`,
+              "border-radius": "8px",
+              "box-sizing": "border-box",
             },
-            container: { background: computed.getPropertyValue("--color-bg-field").trim() },
-            label: { color: computed.color },
+            focus: { border: `2px solid ${token("--color-focus")}`, outline: "none" },
+            invalid: { border: `1px solid ${token("--color-accent-red")}` },
+            container: { background: token("--color-bg-field") },
+            label: {
+              color: token("--color-text-secondary"),
+              "font-family": computed.fontFamily,
+              "font-size": "14px",
+              "font-weight": "500",
+            },
           },
         });
         if (cancelled) {
@@ -115,9 +128,7 @@ export function KushkiHostedFields({ payment, config, onToken, disabled }: Props
   }
   return (
     <form onSubmit={(e) => void submit(e)} className="mt-5 grid gap-4" ref={root}>
-      <p className="text-sm text-text-secondary">
-        Los datos de tu tarjeta se introducen en campos seguros de Kushki.
-      </p>
+      <p className="text-sm text-text-secondary">Campos seguros de Kushki.</p>
       <div id={`${prefix}-name`} data-hosted-field className="min-h-20" />
       <div id={`${prefix}-number`} data-hosted-field className="min-h-20" />
       <div className="grid gap-4 sm:grid-cols-2">

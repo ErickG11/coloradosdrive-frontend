@@ -53,7 +53,9 @@ export function DeferredSelector({
   }
   return (
     <fieldset className="grid gap-3 rounded-sm border border-border p-3">
-      <legend className="px-1 text-sm font-semibold">Diferido (solo tarjeta de crédito)</legend>
+      <legend className="px-1 text-sm font-semibold">
+        Pagar en varios meses (solo tarjeta de crédito)
+      </legend>
       <div className="flex flex-wrap items-end gap-3">
         <Input
           label="Primeros 6 dígitos de la tarjeta"

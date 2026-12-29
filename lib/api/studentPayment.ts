@@ -1,5 +1,6 @@
 import { api } from "./client";
 import { ApiError } from "./errors";
+import { formatMoneyFromCents } from "@/lib/utils/money";
 import type {
   StudentPayment,
   PaymentConfiguration,
@@ -83,6 +84,5 @@ export function paymentError(error: unknown): string {
   if (error instanceof ApiError) return (error.code && messages[error.code]) || error.message;
   return "No pudimos confirmar la respuesta. Consulta el estado antes de reintentar el pago.";
 }
-export function paymentMoney(cents: number): string {
-  return new Intl.NumberFormat("es-EC", { style: "currency", currency: "USD" }).format(cents / 100);
-}
+// Un solo formato de dinero en todo el sistema.
+export const paymentMoney = (cents: number): string => formatMoneyFromCents(cents);

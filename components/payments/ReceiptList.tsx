@@ -6,8 +6,10 @@ import { useFetch } from "@/hooks/useFetch";
 import { ApiError } from "@/lib/api/errors";
 import { downloadReceipt } from "@/lib/api/receipts";
 import { formatMoneyFromCents } from "@/lib/utils/money";
-import { formatPracticeDateTime } from "@/lib/utils/schoolTime";
+import { shortDate } from "@/lib/utils/shortDate";
 import type { Receipt } from "@/types/receipt";
+
+const METHODS = { kushki: "Tarjeta", manual: "Efectivo", simulado: "Prueba" } as const;
 
 /** Con studentId consulta como administrador; sin él, los del alumno autenticado. */
 export function ReceiptList({ studentId }: { studentId?: string }) {
@@ -53,14 +55,16 @@ export function ReceiptList({ studentId }: { studentId?: string }) {
   return (
     <ul className="divide-y divide-border">
       {data.map((receipt) => (
-        <li key={receipt.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-          <div className="min-w-0 text-sm">
-            <p className="font-semibold text-text-primary">
-              {receipt.numero} · {formatMoneyFromCents(receipt.montoCentavos)}
+        <li key={receipt.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
+          <div className="min-w-0 flex-1 basis-56 text-sm">
+            <p className="break-words font-semibold text-text-primary">{receipt.concepto}</p>
+            <p className="mt-1 text-text-secondary">
+              {shortDate(receipt.fecha)} · {METHODS[receipt.metodo]} · {receipt.numero}
             </p>
-            <p className="break-words text-text-secondary">{receipt.concepto}</p>
-            <p className="text-text-secondary">{formatPracticeDateTime(receipt.fecha, true)}</p>
           </div>
+          <p className="font-semibold tabular-nums">
+            {formatMoneyFromCents(receipt.montoCentavos)}
+          </p>
           <Button
             type="button"
             variant="secondary"
