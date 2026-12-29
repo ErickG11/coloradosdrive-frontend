@@ -78,14 +78,14 @@ describe("Asistencias con cron simulado", () => {
     const user = userEvent.setup();
     render(<Page />);
     await screen.findByRole("article");
-    for (const [label, from] of [
-      ["Hoy", "2026-03-10"],
-      ["7 días", "2026-03-04"],
-      ["30 días", "2026-02-09"],
+    for (const [label, from, shown] of [
+      ["Hoy", "2026-03-10", "10/03/2026"],
+      ["7 días", "2026-03-04", "04/03/2026"],
+      ["30 días", "2026-02-09", "09/02/2026"],
     ]) {
       await user.click(screen.getByRole("button", { name: label }));
-      expect(screen.getByLabelText("Desde")).toHaveValue(from);
-      expect(screen.getByLabelText("Hasta")).toHaveValue("2026-03-10");
+      expect(screen.getByLabelText("Desde")).toHaveValue(shown);
+      expect(screen.getByLabelText("Hasta")).toHaveValue("10/03/2026");
       await screen.findByRole("article");
       expect(
         vi
@@ -102,8 +102,8 @@ describe("Asistencias con cron simulado", () => {
     query.value = "desde=2026-03-09&hasta=2026-03-15";
     render(<Page />);
     await screen.findByRole("article");
-    expect(screen.getByLabelText("Desde")).toHaveValue("2026-03-09");
-    expect(screen.getByLabelText("Hasta")).toHaveValue("2026-03-15");
+    expect(screen.getByLabelText("Desde")).toHaveValue("09/03/2026");
+    expect(screen.getByLabelText("Hasta")).toHaveValue("15/03/2026");
   });
   it("registra y corrige una hora individual sin escribir la otra", async () => {
     const user = userEvent.setup();

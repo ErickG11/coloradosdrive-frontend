@@ -65,7 +65,12 @@ export function DashboardRing({
         <circle cx="50" cy="50" r="42" />
         <circle className={styles.ringArc} cx="50" cy="50" r="42" pathLength="100" />
       </svg>
-      {showValue ? <strong aria-hidden="true">{Math.round(percent(value))}<small>%</small></strong> : null}
+      {showValue ? (
+        <strong aria-hidden="true">
+          {Math.round(percent(value))}
+          <small>%</small>
+        </strong>
+      ) : null}
     </div>
   );
 }

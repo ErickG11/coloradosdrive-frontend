@@ -18,6 +18,8 @@ import {
   type PracticeFormData,
   type PracticePlan,
 } from "./wizardTypes";
+import { DateField } from "@/components/ui/date/DateField";
+import { schoolToday } from "@/lib/utils/birthDate";
 
 export function StepPracticas({
   course,
@@ -188,6 +190,7 @@ export function StepPracticas({
       setBusy(false);
     }
   }
+  const finalDate = form.manual ? form.fechaFin : (plan?.fechaFinElegida ?? "");
   return (
     <div className={styles.practiceStep}>
       <p>Planificación civil: America/Guayaquil. Cada bloque dura 60 minutos.</p>
@@ -253,12 +256,15 @@ export function StepPracticas({
             <option value="entre_semana">Entre semana (L–V)</option>
             <option value="fin_de_semana">Fin de semana (S–D)</option>
           </Select>
-          <Input
+          <DateField
             name="fechaInicio"
             label="Fecha de inicio"
-            type="date"
             value={form.fechaInicio}
-            onChange={(e) => change("fechaInicio", e.target.value)}
+            min={course.rulesActive ? schoolToday() : undefined}
+            max={!course.rulesActive && form.manual ? form.fechaFin || undefined : undefined}
+            rangeStart={form.fechaInicio}
+            rangeEnd={course.rulesActive ? undefined : finalDate}
+            onChange={(value) => change("fechaInicio", value)}
           />
           <Input
             name="horaDeseada"
@@ -283,14 +289,16 @@ export function StepPracticas({
         </>
       )}
       {!course.rulesActive && (
-        <Input
+        <DateField
           name="fechaFin"
           label="Fecha final"
-          type="date"
-          value={form.manual ? form.fechaFin : (plan?.fechaFinElegida ?? "")}
-          onChange={(e) => {
+          value={finalDate}
+          min={form.fechaInicio || undefined}
+          rangeStart={form.fechaInicio}
+          rangeEnd={finalDate}
+          onChange={(value) => {
             ++version.current;
-            setForm((f) => ({ ...f, manual: true, fechaFin: e.target.value }));
+            setForm((f) => ({ ...f, manual: true, fechaFin: value }));
             setPlan(null);
             setSuggestion(null);
             setInstructor(null);

@@ -30,7 +30,8 @@ describe("proxy por rol y estado del instructor", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it.each(["estudiante", "instructor"] as Role[])(
-    "impide que %s abra rutas de admin", async (role) => {
+    "impide que %s abra rutas de admin",
+    async (role) => {
       session(role);
       const response = await visit("/admin/instructors");
       expect(response.status).toBe(307);
@@ -43,7 +44,9 @@ describe("proxy por rol y estado del instructor", () => {
 
   it("impide al admin y al estudiante entrar al panel del instructor", async () => {
     session("admin");
-    expect((await visit("/instructor")).headers.get("location")).toBe("http://localhost:3001/admin");
+    expect((await visit("/instructor")).headers.get("location")).toBe(
+      "http://localhost:3001/admin",
+    );
     session("estudiante");
     expect((await visit("/instructor")).headers.get("location")).toBe(
       "http://localhost:3001/student/dashboard",
@@ -53,8 +56,9 @@ describe("proxy por rol y estado del instructor", () => {
   it("envía al instructor con clave temporal a cambiarla y permite esa ruta", async () => {
     session("instructor");
     fetchMock.mockImplementation(async () => Response.json({ mustChangePassword: true }));
-    expect((await visit("/instructor")).headers.get("location"))
-      .toBe("http://localhost:3001/instructor/change-password");
+    expect((await visit("/instructor")).headers.get("location")).toBe(
+      "http://localhost:3001/instructor/change-password",
+    );
     expect((await visit("/instructor/change-password")).status).toBe(200);
     expect(fetchMock).toHaveBeenCalledWith(
       "http://localhost:3000/instructores/account-status",
@@ -65,8 +69,9 @@ describe("proxy por rol y estado del instructor", () => {
   it("envía al instructor inactivo a una pantalla clara", async () => {
     session("instructor");
     fetchMock.mockResolvedValue(new Response(null, { status: 403 }));
-    expect((await visit("/instructor")).headers.get("location"))
-      .toBe("http://localhost:3001/account-inactive");
+    expect((await visit("/instructor")).headers.get("location")).toBe(
+      "http://localhost:3001/account-inactive",
+    );
   });
 
   it.each([
@@ -123,7 +128,9 @@ describe("proxy por rol y estado del instructor", () => {
 
   it("no hay bucle: de /login el estudiante con clave temporal termina en change-password", async () => {
     session("estudiante");
-    fetchMock.mockImplementation(async () => Response.json({ mustChangePassword: true, inscripcionIncompleta: false }));
+    fetchMock.mockImplementation(async () =>
+      Response.json({ mustChangePassword: true, inscripcionIncompleta: false }),
+    );
     const first = await visit("/login");
     expect(first.headers.get("location")).toBe("http://localhost:3001/student/dashboard");
     const second = await visit("/student");
@@ -146,7 +153,9 @@ describe("proxy por rol y estado del instructor", () => {
   it("no hay bucle: de /login el instructor inactivo termina en /account-inactive", async () => {
     session("instructor");
     fetchMock.mockResolvedValue(new Response(null, { status: 403 }));
-    expect((await visit("/login")).headers.get("location")).toBe("http://localhost:3001/instructor");
+    expect((await visit("/login")).headers.get("location")).toBe(
+      "http://localhost:3001/instructor",
+    );
     expect((await visit("/instructor")).headers.get("location")).toBe(
       "http://localhost:3001/account-inactive",
     );

@@ -9,7 +9,12 @@ const onSaved = vi.fn();
 const onReload = vi.fn();
 function show() {
   render(
-    <StudentIdentityConfirmation studentId="uuid" onClose={onClose} onSaved={onSaved} onReload={onReload} />,
+    <StudentIdentityConfirmation
+      studentId="uuid"
+      onClose={onClose}
+      onSaved={onSaved}
+      onReload={onReload}
+    />,
   );
 }
 beforeEach(() => vi.clearAllMocks());
@@ -39,7 +44,9 @@ describe("StudentIdentityConfirmation", () => {
   it("envía la observación normalizada", async () => {
     vi.mocked(api.post).mockResolvedValue({ transicion: true });
     show();
-    fireEvent.change(screen.getByLabelText(/Observación/), { target: { value: "  Se revisó   en recepción " } });
+    fireEvent.change(screen.getByLabelText(/Observación/), {
+      target: { value: "  Se revisó   en recepción " },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Confirmar identidad" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     expect(vi.mocked(api.post).mock.calls[0][1]).toEqual({ motivo: "Se revisó en recepción" });

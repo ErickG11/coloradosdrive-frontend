@@ -78,206 +78,240 @@ export function DashboardGrades({
         <p>Tus resultados, con la mejor nota de cada examen. Escala original: 0 a 100.</p>
       </div>
       <div className={styles.gradePanel}>
-      {summary.exams.length ? (
-        <div className={styles.gradeSummary}>
-          <div>
-            <span>Promedio</span>
-            <strong>
-              {summary.average !== null ? <EnrollmentCount value={summary.average} /> : "—"}
-              <small>/100</small>
-            </strong>
-          </div>
-          <div>
-            <span>Mejor nota</span>
-            <strong>
-              {summary.best !== null ? number(summary.best) : "—"}
-              <small>/100</small>
-            </strong>
-          </div>
-          <div>
-            <span>Exámenes rendidos</span>
-            <strong>
-              {summary.taken}
-              <small>/{summary.exams.length}</small>
-            </strong>
-          </div>
-        </div>
-      ) : null}
-      {attempts.errors.length ? (
-        <DashboardError retry={attempts.retry}>
-          No pudimos actualizar el detalle de algunos intentos. Tus notas disponibles se conservan.
-        </DashboardError>
-      ) : null}
-      {scored.length > 0 && scored.length <= 2 ? (
-        <div className={styles.bulletList} aria-label="Mejores notas por examen, escala de cero a cien">
-          {scored.map(({ item, subject }) => (
-            <div key={item.exam_id} className={styles.bullet} data-passed={item.completado}
-              role="img" aria-label={describe(item.exam_id!)} tabIndex={0} title={describe(item.exam_id!)}>
-              <div className={styles.bulletHeading}><span>{subject} · {item.title}</span><strong>{number(item.mejor_nota!)} /100</strong></div>
-              <div className={styles.bulletTrack}><span style={{ width: `${item.mejor_nota}%` }} /></div>
+        {summary.exams.length ? (
+          <div className={styles.gradeSummary}>
+            <div>
+              <span>Promedio</span>
+              <strong>
+                {summary.average !== null ? <EnrollmentCount value={summary.average} /> : "—"}
+                <small>/100</small>
+              </strong>
             </div>
-          ))}
-        </div>
-      ) : scored.length >= 3 ? (
-        <div className={styles.chartRegion}>
+            <div>
+              <span>Mejor nota</span>
+              <strong>
+                {summary.best !== null ? number(summary.best) : "—"}
+                <small>/100</small>
+              </strong>
+            </div>
+            <div>
+              <span>Exámenes rendidos</span>
+              <strong>
+                {summary.taken}
+                <small>/{summary.exams.length}</small>
+              </strong>
+            </div>
+          </div>
+        ) : null}
+        {attempts.errors.length ? (
+          <DashboardError retry={attempts.retry}>
+            No pudimos actualizar el detalle de algunos intentos. Tus notas disponibles se
+            conservan.
+          </DashboardError>
+        ) : null}
+        {scored.length > 0 && scored.length <= 2 ? (
           <div
-            className={styles.chartScroll}
-            tabIndex={0}
-            role="region"
-            aria-label="Gráfico de mejores notas por examen. Desplázate horizontalmente si es necesario."
+            className={styles.bulletList}
+            aria-label="Mejores notas por examen, escala de cero a cien"
           >
-            <svg
-              viewBox={`0 0 ${width} 266`}
-              style={{ minWidth: width }}
-              className={styles.gradeChart}
-              aria-label="Mejor nota por examen, escala de cero a cien"
+            {scored.map(({ item, subject }) => (
+              <div
+                key={item.exam_id}
+                className={styles.bullet}
+                data-passed={item.completado}
+                role="img"
+                aria-label={describe(item.exam_id!)}
+                tabIndex={0}
+                title={describe(item.exam_id!)}
+              >
+                <div className={styles.bulletHeading}>
+                  <span>
+                    {subject} · {item.title}
+                  </span>
+                  <strong>{number(item.mejor_nota!)} /100</strong>
+                </div>
+                <div className={styles.bulletTrack}>
+                  <span style={{ width: `${item.mejor_nota}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : scored.length >= 3 ? (
+          <div className={styles.chartRegion}>
+            <div
+              className={styles.chartScroll}
+              tabIndex={0}
+              role="region"
+              aria-label="Gráfico de mejores notas por examen. Desplázate horizontalmente si es necesario."
             >
-              {[0, 25, 50, 75, 100].map((tick) => (
-                <g key={tick} aria-hidden="true">
-                  <path className={styles.chartGrid} d={`M45 ${216 - tick * 1.8}H${width - 20}`} />
-                  <text x="32" y={220 - tick * 1.8} textAnchor="end">
-                    {tick}
-                  </text>
-                </g>
-              ))}
-              {scored.map(({ item }, index) => {
-                const x = 60 + index * step,
-                  score = item.mejor_nota!,
-                  height = score * 1.8,
-                  id = item.exam_id!;
-                return (
-                  <g
-                    key={id}
-                    className={styles.chartColumn}
-                    data-passed={item.completado}
-                    tabIndex={0}
-                    role="img"
-                    aria-label={describe(id)}
-                    aria-describedby={active === id ? tooltipId : undefined}
-                    onFocus={() => setActive(id)}
-                    onBlur={() => setActive(null)}
-                    onMouseEnter={() => setActive(id)}
-                    onMouseLeave={() => setActive(null)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape") setActive(null);
-                    }}
-                  >
-                    <rect
-                      className={styles.chartHit}
-                      x={x - 5}
-                      y="20"
-                      width={step - 10}
-                      height="218"
+              <svg
+                viewBox={`0 0 ${width} 266`}
+                style={{ minWidth: width }}
+                className={styles.gradeChart}
+                aria-label="Mejor nota por examen, escala de cero a cien"
+              >
+                {[0, 25, 50, 75, 100].map((tick) => (
+                  <g key={tick} aria-hidden="true">
+                    <path
+                      className={styles.chartGrid}
+                      d={`M45 ${216 - tick * 1.8}H${width - 20}`}
                     />
-                    <rect
-                      className={styles.gradeBar}
-                      x={x + 8}
-                      y={216 - height}
-                      width={Math.min(56, Math.max(16, step - 34))}
-                      height={height}
-                      rx="5"
-                      style={{
-                        animationDelay: `${Math.min(index, 8) * 35}ms`,
-                        transformOrigin: `${x}px 216px`,
-                      }}
-                    />
-                    <text
-                      x={x + 8 + Math.min(56, Math.max(16, step - 34)) / 2}
-                      y={Math.max(20, 207 - height)}
-                      textAnchor="middle"
-                      aria-hidden="true"
-                    >
-                      {number(score)}
-                    </text>
-                    <text x={x + 8 + Math.min(56, Math.max(16, step - 34)) / 2} y="245" textAnchor="middle" aria-hidden="true">
-                      Examen {index + 1}
+                    <text x="32" y={220 - tick * 1.8} textAnchor="end">
+                      {tick}
                     </text>
                   </g>
+                ))}
+                {scored.map(({ item }, index) => {
+                  const x = 60 + index * step,
+                    score = item.mejor_nota!,
+                    height = score * 1.8,
+                    id = item.exam_id!;
+                  return (
+                    <g
+                      key={id}
+                      className={styles.chartColumn}
+                      data-passed={item.completado}
+                      tabIndex={0}
+                      role="img"
+                      aria-label={describe(id)}
+                      aria-describedby={active === id ? tooltipId : undefined}
+                      onFocus={() => setActive(id)}
+                      onBlur={() => setActive(null)}
+                      onMouseEnter={() => setActive(id)}
+                      onMouseLeave={() => setActive(null)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") setActive(null);
+                      }}
+                    >
+                      <rect
+                        className={styles.chartHit}
+                        x={x - 5}
+                        y="20"
+                        width={step - 10}
+                        height="218"
+                      />
+                      <rect
+                        className={styles.gradeBar}
+                        x={x + 8}
+                        y={216 - height}
+                        width={Math.min(56, Math.max(16, step - 34))}
+                        height={height}
+                        rx="5"
+                        style={{
+                          animationDelay: `${Math.min(index, 8) * 35}ms`,
+                          transformOrigin: `${x}px 216px`,
+                        }}
+                      />
+                      <text
+                        x={x + 8 + Math.min(56, Math.max(16, step - 34)) / 2}
+                        y={Math.max(20, 207 - height)}
+                        textAnchor="middle"
+                        aria-hidden="true"
+                      >
+                        {number(score)}
+                      </text>
+                      <text
+                        x={x + 8 + Math.min(56, Math.max(16, step - 34)) / 2}
+                        y="245"
+                        textAnchor="middle"
+                        aria-hidden="true"
+                      >
+                        Examen {index + 1}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+            <div
+              className={styles.chartTooltip}
+              role={active ? "tooltip" : undefined}
+              id={tooltipId}
+            >
+              {active
+                ? describe(active)
+                : "Enfoca o pasa el puntero por una barra para consultar el examen y su intento."}
+            </div>
+          </div>
+        ) : (
+          <p className={styles.emptyCopy}>
+            Aún no has rendido exámenes. Aquí verás tus notas cuando completes un intento de tu
+            curso.
+          </p>
+        )}
+        {summary.exams.length ? (
+          <div className={styles.examDetails}>
+            <h3>Detalle por examen</h3>
+            {attempts.loading ? (
+              <p className={styles.secondary} role="status">
+                Consultando las fechas de tus intentos…
+              </p>
+            ) : null}
+            <ul className={styles.examList}>
+              {summary.exams.map(({ item, subject }) => {
+                const history = attempts.values[item.exam_id!] ?? [];
+                const last = [...history].sort(
+                  (a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt),
+                )[0];
+                const access = availability(item, now);
+                return (
+                  <li key={item.id}>
+                    <div className={styles.examTitle}>
+                      <span className={styles.examIcon}>
+                        <LearningIcon name="examen" />
+                      </span>
+                      <div>
+                        <span className={styles.secondary}>{subject}</span>
+                        <h4>{item.title}</h4>
+                      </div>
+                      <EnrollmentBadge {...examState(item)} />
+                    </div>
+                    <dl className={styles.examFacts}>
+                      <div>
+                        <dt>Intentos usados / permitidos</dt>
+                        <dd>
+                          {item.intentos_usados ?? "—"} /{" "}
+                          {item.intentos_permitidos === null
+                            ? "sin límite"
+                            : (item.intentos_permitidos ?? "—")}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Mejor nota</dt>
+                        <dd>
+                          {validScore(item.mejor_nota) ? `${number(item.mejor_nota)} /100` : "—"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Último intento</dt>
+                        <dd>
+                          {last
+                            ? dateTime(last.completedAt ?? last.startedAt)
+                            : (item.intentos_usados ?? 0) > 0
+                              ? "Detalle no disponible"
+                              : "Sin intentos"}
+                        </dd>
+                      </div>
+                    </dl>
+                    <div className={styles.examAvailability}>
+                      {access.open ? (
+                        <Link
+                          href={courseHref(catalog!.course_id)}
+                          className={styles.availableLink}
+                        >
+                          {access.label}
+                          <LearningIcon name="arrow" />
+                        </Link>
+                      ) : (
+                        <span>{access.label}</span>
+                      )}
+                    </div>
+                  </li>
                 );
               })}
-            </svg>
+            </ul>
           </div>
-          <div className={styles.chartTooltip} role={active ? "tooltip" : undefined} id={tooltipId}>
-            {active
-              ? describe(active)
-              : "Enfoca o pasa el puntero por una barra para consultar el examen y su intento."}
-          </div>
-        </div>
-      ) : (
-        <p className={styles.emptyCopy}>
-          Aún no has rendido exámenes. Aquí verás tus notas cuando completes un intento de tu curso.
-        </p>
-      )}
-      {summary.exams.length ? (
-        <div className={styles.examDetails}>
-          <h3>Detalle por examen</h3>
-          {attempts.loading ? (
-            <p className={styles.secondary} role="status">
-              Consultando las fechas de tus intentos…
-            </p>
-          ) : null}
-          <ul className={styles.examList}>
-            {summary.exams.map(({ item, subject }) => {
-              const history = attempts.values[item.exam_id!] ?? [];
-              const last = [...history].sort(
-                (a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt),
-              )[0];
-              const access = availability(item, now);
-              return (
-                <li key={item.id}>
-                  <div className={styles.examTitle}>
-                    <span className={styles.examIcon}>
-                      <LearningIcon name="examen" />
-                    </span>
-                    <div>
-                      <span className={styles.secondary}>{subject}</span>
-                      <h4>{item.title}</h4>
-                    </div>
-                    <EnrollmentBadge {...examState(item)} />
-                  </div>
-                  <dl className={styles.examFacts}>
-                    <div>
-                      <dt>Intentos usados / permitidos</dt>
-                      <dd>
-                        {item.intentos_usados ?? "—"} /{" "}
-                        {item.intentos_permitidos === null
-                          ? "sin límite"
-                          : (item.intentos_permitidos ?? "—")}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Mejor nota</dt>
-                      <dd>
-                        {validScore(item.mejor_nota) ? `${number(item.mejor_nota)} /100` : "—"}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Último intento</dt>
-                      <dd>
-                        {last
-                          ? dateTime(last.completedAt ?? last.startedAt)
-                          : (item.intentos_usados ?? 0) > 0
-                            ? "Detalle no disponible"
-                            : "Sin intentos"}
-                      </dd>
-                    </div>
-                  </dl>
-                  <div className={styles.examAvailability}>
-                    {access.open ? (
-                      <Link href={courseHref(catalog!.course_id)} className={styles.availableLink}>
-                        {access.label}
-                        <LearningIcon name="arrow" />
-                      </Link>
-                    ) : (
-                      <span>{access.label}</span>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ) : null}
+        ) : null}
       </div>
     </div>
   );

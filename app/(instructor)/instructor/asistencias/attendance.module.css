@@ -128,13 +128,14 @@
 }
 .dateFields {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: flex-start;
   gap: 6px;
   min-width: 0;
   flex: 1 1 270px;
 }
 .dateFields > div {
-  flex: 1;
+  flex: 1 1 14rem;
   min-width: 0;
 }
 .dateFields label {
@@ -145,6 +146,7 @@
   margin-top: 18px;
 }
 .dateFields input {
+  width: 0;
   padding: 8px;
   font-size: 12px;
 }

@@ -12,12 +12,12 @@ import {
 
 import { useToast } from "@/components/ui/Toast";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { useFetch } from "@/hooks/useFetch";
 import { ApiError } from "@/lib/api/errors";
 import {
   REPORT_FORMAT_LABELS,
+  REPORT_MAX_RANGE_DAYS,
   REPORT_MIN_DATE,
   REPORT_TYPE_LABELS,
   downloadReport,
@@ -38,6 +38,7 @@ import {
   type ReportSelection,
 } from "@/types/report";
 import type { Role } from "@/types/user";
+import { DateRangeFields } from "@/components/ui/date/DateRangeFields";
 
 // RF-08 · Exportar reportes a PDF y Excel (CD-346).
 // Dos piezas reutilizables:
@@ -394,28 +395,29 @@ export function ReportExport({
         onSubmit={(event) => event.preventDefault()}
         className="mb-4 grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5"
       >
-        <Input
-          label="Desde"
-          id={`${headingId}-desde`}
-          name="desde"
-          type="date"
-          value={filters.desde}
-          min={REPORT_MIN_DATE}
-          max={today}
-          required
-          error={errors.desde ?? serverErrors.desde}
-          onChange={(event) => update({ desde: event.target.value })}
-        />
-        <Input
-          label="Hasta"
-          id={`${headingId}-hasta`}
-          name="hasta"
-          type="date"
-          value={filters.hasta}
-          min={filters.desde || REPORT_MIN_DATE}
-          required
-          error={errors.hasta ?? serverErrors.hasta}
-          onChange={(event) => update({ hasta: event.target.value })}
+        <DateRangeFields
+          maxDays={REPORT_MAX_RANGE_DAYS}
+          start={{
+            label: "Desde",
+            id: `${headingId}-desde`,
+            name: "desde",
+            value: filters.desde,
+            min: REPORT_MIN_DATE,
+            max: today,
+            required: true,
+            error: errors.desde ?? serverErrors.desde,
+            onChange: (desde) => update({ desde }),
+          }}
+          end={{
+            label: "Hasta",
+            id: `${headingId}-hasta`,
+            name: "hasta",
+            value: filters.hasta,
+            min: REPORT_MIN_DATE,
+            required: true,
+            error: errors.hasta ?? serverErrors.hasta,
+            onChange: (hasta) => update({ hasta }),
+          }}
         />
         <Select
           label="Tipo de curso"

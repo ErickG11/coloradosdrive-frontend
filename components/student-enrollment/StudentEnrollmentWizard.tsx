@@ -125,7 +125,7 @@ export function StudentEnrollmentWizard() {
   const desiredStep = selected ?? stepFromUrl ?? (reservation.held ? 2 : 0);
   const step = desiredStep === 2 && !reservation.live && !paymentOpen ? 1 : desiredStep;
   return (
-    <EnrollmentFlowFrame companion={false} student total={3} step={step + 1}>
+    <EnrollmentFlowFrame companion={false} student total={3} step={step + 1} counter={step !== 2}>
       <section className={`${visual.surface} ${flowStyles.flow}`}>
         <BillingPanel />
         <WaitlistPreferences />
@@ -167,53 +167,56 @@ export function StudentEnrollmentWizard() {
             </Button>
           </div>
         ) : null}
-        <nav aria-label="Pasos de la inscripción" className={visual.stepper}>
-          <ol className="grid grid-cols-3 gap-2">
-            {STEPS.filter(
-              (_, index) =>
-                index !== 2 ||
-                !(
-                  waiting?.id === data.enrollmentId &&
-                  waiting.value &&
-                  !reservation.held &&
-                  !paymentOpen
-                ),
-            ).map((label, index) => (
-              <li key={label} data-current={step === index}>
-                <Button
-                  className="min-h-11 w-full"
-                  variant={step === index ? "primary" : "secondary"}
-                  aria-current={step === index ? "step" : undefined}
-                  disabled={
-                    (index > 0 && !data.requisitosVerificados) ||
-                    (index === 2 &&
-                      !paymentOpen &&
-                      (!reservation.live || !!reservation.error || reservation.checking))
-                  }
-                  onClick={() => setSelected(index)}
-                >
-                  <span className="h-5 w-5 shrink-0">
-                    <EnrollmentIcon
-                      name={
-                        index < step
-                          ? "check"
-                          : index === 0
-                            ? "document"
-                            : index === 1
-                              ? "calendar"
-                              : "payment"
-                      }
-                    />
-                  </span>
-                  <span>{label}</span>
-                </Button>
-              </li>
-            ))}
-          </ol>
-          <div className={flowStyles.progress} aria-hidden="true">
-            <span style={{ width: `${((step + 1) / 3) * 100}%` }} />
-          </div>
-        </nav>
+        {/* En el pago manda su propio indicador: horario, pago y confirmación. */}
+        {step === 2 ? null : (
+          <nav aria-label="Pasos de la inscripción" className={visual.stepper}>
+            <ol className="grid grid-cols-3 gap-2">
+              {STEPS.filter(
+                (_, index) =>
+                  index !== 2 ||
+                  !(
+                    waiting?.id === data.enrollmentId &&
+                    waiting.value &&
+                    !reservation.held &&
+                    !paymentOpen
+                  ),
+              ).map((label, index) => (
+                <li key={label} data-current={step === index}>
+                  <Button
+                    className="min-h-11 w-full"
+                    variant={step === index ? "primary" : "secondary"}
+                    aria-current={step === index ? "step" : undefined}
+                    disabled={
+                      (index > 0 && !data.requisitosVerificados) ||
+                      (index === 2 &&
+                        !paymentOpen &&
+                        (!reservation.live || !!reservation.error || reservation.checking))
+                    }
+                    onClick={() => setSelected(index)}
+                  >
+                    <span className="h-5 w-5 shrink-0">
+                      <EnrollmentIcon
+                        name={
+                          index < step
+                            ? "check"
+                            : index === 0
+                              ? "document"
+                              : index === 1
+                                ? "calendar"
+                                : "payment"
+                        }
+                      />
+                    </span>
+                    <span>{label}</span>
+                  </Button>
+                </li>
+              ))}
+            </ol>
+            <div className={flowStyles.progress} aria-hidden="true">
+              <span style={{ width: `${((step + 1) / 3) * 100}%` }} />
+            </div>
+          </nav>
+        )}
         {step === 0 ? (
           <>
             <Card title="Verificaciones de la escuela">

@@ -5,7 +5,10 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { LoginForm } from "@/app/(auth)/login/LoginForm";
 
 const { signInWithPassword, signOut, push, refresh } = vi.hoisted(() => ({
-  signInWithPassword: vi.fn(), signOut: vi.fn(), push: vi.fn(), refresh: vi.fn(),
+  signInWithPassword: vi.fn(),
+  signOut: vi.fn(),
+  push: vi.fn(),
+  refresh: vi.fn(),
 }));
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({ auth: { signInWithPassword, signOut } }),
@@ -33,7 +36,9 @@ it("explica que una cuenta bloqueada no puede entrar", async () => {
     target: { value: "temporary-password" },
   });
   await userEvent.setup().click(screen.getByRole("button", { name: "Iniciar sesión" }));
-  expect(screen.getByText("Tu cuenta está inactiva. Contacta al administrador.")).toBeInTheDocument();
+  expect(
+    screen.getByText("Tu cuenta está inactiva. Contacta al administrador."),
+  ).toBeInTheDocument();
   expect(push).not.toHaveBeenCalled();
 });
 

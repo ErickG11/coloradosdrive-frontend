@@ -24,9 +24,7 @@ it("exige coincidencia y usa la API autenticada existente", async () => {
       <Page />
     </ThemeProvider>,
   );
-  expect(
-    screen.getByRole("heading", { level: 1, name: "Cambiar contraseña" }),
-  ).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 1, name: "Cambiar contraseña" })).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("Nueva contraseña"), {
     target: { value: "new-local-password" },
   });

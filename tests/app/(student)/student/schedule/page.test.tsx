@@ -59,13 +59,18 @@ function createMockChannel(): MockChannel {
   const listeners = new Map<string, (arg: { event: string; payload: unknown }) => void>();
   const channel = {
     on: vi.fn(
-      (_type: string, filter: { event: string }, cb: (arg: { event: string; payload: unknown }) => void) => {
+      (
+        _type: string,
+        filter: { event: string },
+        cb: (arg: { event: string; payload: unknown }) => void,
+      ) => {
         listeners.set(filter.event, cb);
         return channel;
       },
     ),
     subscribe: vi.fn().mockReturnThis(),
-    emit: (event: string, payload: unknown) => (listeners.get(event) ?? listeners.get("*"))?.({ event, payload }),
+    emit: (event: string, payload: unknown) =>
+      (listeners.get(event) ?? listeners.get("*"))?.({ event, payload }),
   };
   return channel as unknown as MockChannel;
 }
@@ -325,7 +330,9 @@ describe("StudentSchedulePage", () => {
       render(<StudentSchedulePage />);
 
       // Hasta conocer la hora actual la página no sabe que ya pasó; luego la mueve a «Anteriores».
-      await waitFor(() => expect(screen.queryByText("Tu próxima práctica")).not.toBeInTheDocument());
+      await waitFor(() =>
+        expect(screen.queryByText("Tu próxima práctica")).not.toBeInTheDocument(),
+      );
       expect(screen.queryByRole("button", { name: "No podré asistir" })).not.toBeInTheDocument();
       expect(
         screen.queryByRole("button", { name: "Confirmo que asistiré" }),

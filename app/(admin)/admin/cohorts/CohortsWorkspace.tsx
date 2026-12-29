@@ -25,6 +25,7 @@ import { CancelCohortModal } from "./CancelCohortModal";
 import type { CohortEditorSection } from "./CohortForm";
 import { useCohortStudentCounts } from "./useCohortStudentCounts";
 import styles from "./cohorts.module.css";
+import { DateRangeFields } from "@/components/ui/date/DateRangeFields";
 
 function courseLabel(course: Course | undefined): string {
   if (!course) {
@@ -516,24 +517,24 @@ export function CohortsWorkspace() {
                   <CohortIcon name="calendar" />
                 </summary>
                 <div className={styles.rangePopover}>
-                  <label htmlFor="cohort-from">Desde</label>
-                  <input
-                    type="date"
-                    id="cohort-from"
-                    value={from}
-                    onChange={(event) => {
-                      setFrom(event.target.value);
-                      resetPage();
+                  <DateRangeFields
+                    start={{
+                      id: "cohort-from",
+                      label: "Desde",
+                      value: from,
+                      onChange: (value) => {
+                        setFrom(value);
+                        resetPage();
+                      },
                     }}
-                  />
-                  <label htmlFor="cohort-to">Hasta</label>
-                  <input
-                    type="date"
-                    id="cohort-to"
-                    value={to}
-                    onChange={(event) => {
-                      setTo(event.target.value);
-                      resetPage();
+                    end={{
+                      id: "cohort-to",
+                      label: "Hasta",
+                      value: to,
+                      onChange: (value) => {
+                        setTo(value);
+                        resetPage();
+                      },
                     }}
                   />
                   <button

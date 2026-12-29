@@ -37,6 +37,8 @@ import {
 } from "./validadoresDatos";
 import formStyles from "../inscripcion.module.css";
 import styles from "./pasos.module.css";
+import { DateField } from "@/components/ui/date/DateField";
+import { BIRTH_DATE_HINT, birthDateError, birthDateLimits } from "@/lib/utils/birthDate";
 
 export interface PasoDatosProps {
   solicitudId: string;
@@ -334,7 +336,6 @@ export function PasoDatos({
     );
   }
 
-  const hoy = new Date().toISOString().slice(0, 10);
   const sinSangre = valores.tipoSangre === "no_sabe";
 
   return (
@@ -410,15 +411,16 @@ export function PasoDatos({
           inputMode={valores.documentType === "cedula" ? "numeric" : "text"}
           maxLength={valores.documentType === "cedula" ? 10 : 30}
         />
-        <Input
+        <DateField
           name="fechaNacimiento"
           label="Fecha de nacimiento *"
           required
           aria-required="true"
-          type="date"
-          max={hoy}
           value={valores.fechaNacimiento}
-          onChange={(e) => cambiar("fechaNacimiento", e.target.value, true)}
+          {...birthDateLimits()}
+          reject={birthDateError}
+          hint={BIRTH_DATE_HINT}
+          onChange={(value) => cambiar("fechaNacimiento", value, true)}
           onBlur={() => tocar("fechaNacimiento")}
           error={errorDe("fechaNacimiento")}
           autoComplete="bday"

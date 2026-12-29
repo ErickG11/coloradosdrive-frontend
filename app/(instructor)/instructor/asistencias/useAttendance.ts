@@ -178,8 +178,7 @@ export function useAttendance(from: string, to: string, valid: boolean) {
     lock.current = false;
     setBusy(false);
     setOutcome({ saved, failed });
-    if (saved > 0)
-      toast.success(`${saved} ${saved === 1 ? "hora guardada" : "horas guardadas"}.`);
+    if (saved > 0) toast.success(`${saved} ${saved === 1 ? "hora guardada" : "horas guardadas"}.`);
     setMessage(
       `${saved} ${saved === 1 ? "hora guardada" : "horas guardadas"}. ${failed ? `${failed} ${failed === 1 ? "hora requiere" : "horas requieren"} revisión.` : "Todo quedó guardado."}`,
     );

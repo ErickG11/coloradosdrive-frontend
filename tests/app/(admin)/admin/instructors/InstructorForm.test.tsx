@@ -50,14 +50,20 @@ describe("InstructorForm", () => {
   });
 
   it("muestra junto a cédula el rechazo del dígito verificador del backend", async () => {
-    mockedPost.mockRejectedValue(new ApiError("cedula debe ser una cédula ecuatoriana válida", 400));
+    mockedPost.mockRejectedValue(
+      new ApiError("cedula debe ser una cédula ecuatoriana válida", 400),
+    );
     render(<InstructorForm onSaved={onSaved} onCancel={onCancel} />);
     fill();
     await userEvent.setup().click(screen.getByRole("button", { name: "Guardar" }));
-    await waitFor(() => expect(screen.getByLabelText("Cédula")).toHaveAttribute("aria-invalid", "true"));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Cédula")).toHaveAttribute("aria-invalid", "true"),
+    );
     expect(screen.getByText("cedula debe ser una cédula ecuatoriana válida")).toBeInTheDocument();
     expect(mockedPost).toHaveBeenCalledWith("/admin/instructores", {
-      cedula: "1710034065", nombreCompleto: "Bruno Salas", telefono: "0991234567",
+      cedula: "1710034065",
+      nombreCompleto: "Bruno Salas",
+      telefono: "0991234567",
       correo: "bruno@example.com",
     });
   });

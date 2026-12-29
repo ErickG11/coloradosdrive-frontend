@@ -38,7 +38,7 @@ describe("cuotas", () => {
     const define = vi.spyOn(adminInstallmentApi, "define").mockResolvedValue(undefined);
     render(<AdminInstallments studentId="s1" />);
     const amount = await screen.findByLabelText("Monto de la cuota nueva 1");
-    const save = screen.getByRole("button", { name: "Guardar cronograma" });
+    const save = screen.getByRole("button", { name: "Guardar cuotas" });
     await userEvent.clear(amount);
     await userEvent.type(amount, "150");
     expect(save).toBeDisabled();

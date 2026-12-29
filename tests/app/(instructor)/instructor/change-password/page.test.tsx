@@ -6,7 +6,9 @@ import Page from "@/app/(instructor)/instructor/change-password/page";
 import { api } from "@/lib/api/client";
 
 const { replace, refresh, signOut } = vi.hoisted(() => ({
-  replace: vi.fn(), refresh: vi.fn(), signOut: vi.fn(),
+  replace: vi.fn(),
+  refresh: vi.fn(),
+  signOut: vi.fn(),
 }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ auth: { signOut } }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, refresh }) }));

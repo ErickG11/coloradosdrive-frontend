@@ -4,6 +4,7 @@ import { EnrollmentIcon } from "@/components/inscripcion/EnrollmentVisual";
 import visual from "@/components/inscripcion/enrollment-surface.module.css";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { shortDate } from "@/lib/utils/shortDate";
 import type { useStudentReservation } from "./useStudentReservation";
 type Props = { state: ReturnType<typeof useStudentReservation> };
 export function ReservationBanner({ state }: Props) {
@@ -18,7 +19,8 @@ export function ReservationBanner({ state }: Props) {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <p className="font-semibold">
-                Horario reservado hasta {reservation.plan?.ultimaFecha ?? ""}
+                Horario reservado hasta{" "}
+                {reservation.plan ? shortDate(reservation.plan.ultimaFecha) : ""}
               </p>
               <p
                 role="timer"

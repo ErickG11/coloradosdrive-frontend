@@ -176,7 +176,6 @@ function Calendar({
               aria-current={today === date ? "date" : undefined}
               aria-label={`${dateLabel(date, { day: "numeric", month: "long" })}, ${count} prácticas`}
               data-selected={day === date}
-              data-today={today === date}
             >
               {i + 1}
               {count > 0 && <span className={styles.dayDot} aria-hidden="true" />}

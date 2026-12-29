@@ -8,10 +8,11 @@ import { useFetch } from "@/hooks/useFetch";
 import { documentError, documentLabel } from "@/components/inscripcion/documentValidation";
 import { Button, Input, Select } from "@/components/ui";
 import { api } from "@/lib/api/client";
-import { birthDateError } from "@/lib/utils/birthDate";
+import { birthDateError, BIRTH_DATE_HINT, birthDateLimits } from "@/lib/utils/birthDate";
 import { ApiError } from "@/lib/api/errors";
 
 import { BASE, phoneError, type StudentData } from "./wizardTypes";
+import { DateField } from "@/components/ui/date/DateField";
 
 interface StepDatosEstudianteProps {
   value: StudentData;
@@ -248,13 +249,15 @@ export function StepDatosEstudiante({ value, onNext }: StepDatosEstudianteProps)
             error={errors.telefono}
             onChange={(event) => updateField("telefono", event.target.value)}
           />
-          <Input
+          <DateField
             label="Fecha de nacimiento (opcional)"
             name="fechaNacimiento"
-            type="date"
             value={values.fechaNacimiento ?? ""}
             error={errors.fechaNacimiento}
-            onChange={(event) => updateField("fechaNacimiento", event.target.value)}
+            {...birthDateLimits()}
+            reject={birthDateError}
+            hint={BIRTH_DATE_HINT}
+            onChange={(value) => updateField("fechaNacimiento", value)}
           />
 
           <div className={styles.footer}>

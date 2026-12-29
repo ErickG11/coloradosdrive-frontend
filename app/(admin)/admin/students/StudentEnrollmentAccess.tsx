@@ -1,10 +1,11 @@
 "use client";
 import { useState } from "react";
-import { Button, Input, Select, Textarea } from "@/components/ui";
+import { Button, Select, Textarea } from "@/components/ui";
 import { useFetch } from "@/hooks/useFetch";
 import { api } from "@/lib/api/client";
 import type { IndividualEnrollmentAccess } from "@/types/individualEnrollmentAccess";
 import { useToast } from "@/components/ui/Toast";
+import { DateField } from "@/components/ui/date/DateField";
 
 const longDate = (iso: string) =>
   new Intl.DateTimeFormat("es-EC", {
@@ -142,16 +143,15 @@ export function StudentEnrollmentAccess({
           }}
         >
           <fieldset disabled={busy} className="grid gap-3">
-            <Input
+            <DateField
               id="access-end"
               label="Nuevo fin del acceso *"
-              type="date"
               min={today()}
               aria-required="true"
               error={invalid.end && !end ? "Este campo es obligatorio." : undefined}
               value={end}
-              onChange={(e) => {
-                setEnd(e.target.value);
+              onChange={(value) => {
+                setEnd(value);
                 setInvalid((v) => ({ ...v, end: false }));
               }}
             />

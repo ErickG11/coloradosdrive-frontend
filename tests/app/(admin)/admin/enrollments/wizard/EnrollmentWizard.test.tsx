@@ -332,7 +332,7 @@ describe("Fecha final en modo automático y manual", () => {
     fireEvent.change(screen.getByLabelText("Horas por día"), { target: { value: "2" } });
     fireEvent.change(screen.getByLabelText("Hora deseada"), { target: { value: "08:00" } });
     fireEvent.change(screen.getByLabelText("Fecha de inicio"), { target: { value: "2026-09-30" } });
-    await waitFor(() => expect(screen.getByLabelText("Fecha final")).toHaveValue("2026-10-06"));
+    await waitFor(() => expect(screen.getByLabelText("Fecha final")).toHaveValue("06/10/2026"));
     fireEvent.change(screen.getByLabelText("Fecha final"), { target: { value: "2026-10-12" } });
     await waitFor(() =>
       expect(post).toHaveBeenLastCalledWith(`${BASE}/plan`, {
@@ -358,7 +358,7 @@ describe("Fecha final en modo automático y manual", () => {
     fireEvent.change(screen.getByLabelText("Hora deseada"), { target: { value: "08:00" } });
     fireEvent.change(screen.getByLabelText("Fecha de inicio"), { target: { value: "2026-10-03" } });
     await screen.findByText(/El inicio elegido no corresponde/);
-    expect(screen.getByLabelText("Fecha de inicio")).toHaveValue("2026-10-03");
+    expect(screen.getByLabelText("Fecha de inicio")).toHaveValue("03/10/2026");
   });
   it("rango sin días no permite continuar", async () => {
     post.mockRejectedValue(new ApiError("El rango no contiene días aplicables", 400));

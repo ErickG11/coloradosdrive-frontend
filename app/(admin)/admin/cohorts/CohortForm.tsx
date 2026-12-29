@@ -15,6 +15,9 @@ import type { CohortStudentCounts, Course } from "@/types";
 import { COHORT_LIMITS, maxCohortDate } from "./cohortLimits";
 import { CohortIcon } from "./CohortVisual";
 import styles from "./cohorts.module.css";
+import { DateField } from "@/components/ui/date/DateField";
+import { addDays } from "@/components/ui/date/dateValue";
+import { shortDate } from "@/lib/utils/shortDate";
 
 export interface CohortFormValues {
   courseId: string;
@@ -155,6 +158,14 @@ function sameCohortData(a: CohortFormValues, b: CohortFormValues): boolean {
   return normalize(a) === normalize(b);
 }
 
+const earliest = (...dates: (string | undefined)[]) =>
+  dates.filter((d): d is string => !!d).sort()[0];
+const latest = (...dates: (string | undefined)[]) =>
+  dates
+    .filter((d): d is string => !!d)
+    .sort()
+    .at(-1);
+
 export function CohortForm({
   courses,
   cohortId,
@@ -289,6 +300,9 @@ export function CohortForm({
           timeZone: "UTC",
         }).format(cutoff)
       : "Pendiente";
+  const cutoffHint = values.fechaFinMatricula
+    ? `La matrícula cierra el ${shortDate(addDays(values.fechaFinMatricula, -5))}.`
+    : undefined;
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -721,31 +735,40 @@ export function CohortForm({
             Ventana de matrícula
           </legend>
           <p id="enrollment-window-help" className={styles.sectionHelp}>
-            El fin de matrícula es el plazo real que se comunica al estudiante para entregar
-            documentos físicos completos.
+            La matrícula en línea cierra 5 días antes del fin de matrícula. La fecha real de cierre
+            aparece bajo «Fin de matrícula».
           </p>
           <div className={styles.formGrid}>
-            <Input
+            <DateField
               label="Inicio de matrícula"
               name="fechaInicioMatricula"
               error={fieldErrors.fechaInicioMatricula}
-              disabled={isEditMode && courseStarted}
-              type="date"
               required={!isEditMode || datesSection}
-              max={maxDate}
               value={values.fechaInicioMatricula}
-              onChange={(event) => updateField("fechaInicioMatricula", event.target.value)}
+              onChange={(value) => updateField("fechaInicioMatricula", value)}
+              disabled={isEditMode && courseStarted}
+              max={earliest(values.fechaFinMatricula, values.fechaFinCurso, maxDate)}
+              rangeStart={values.fechaInicioMatricula}
+              rangeEnd={values.fechaFinMatricula}
             />
-            <Input
+            <DateField
               label="Fin de matrícula"
               name="fechaFinMatricula"
-              disabled={isEditMode && courseStarted}
-              type="date"
-              required={!isEditMode || datesSection}
-              max={maxDate}
               error={fieldErrors.fechaFinMatricula}
+              required={!isEditMode || datesSection}
               value={values.fechaFinMatricula}
-              onChange={(event) => updateField("fechaFinMatricula", event.target.value)}
+              onChange={(value) => updateField("fechaFinMatricula", value)}
+              disabled={isEditMode && courseStarted}
+              min={values.fechaInicioMatricula || undefined}
+              max={earliest(values.fechaFinCurso, maxDate)}
+              reject={(value) =>
+                values.fechaInicioMatricula && value < values.fechaInicioMatricula
+                  ? "El fin de matrícula no puede ser anterior al inicio de matrícula."
+                  : null
+              }
+              rangeStart={values.fechaInicioMatricula}
+              rangeEnd={values.fechaFinMatricula}
+              hint={cutoffHint}
             />
           </div>
         </fieldset>
@@ -762,27 +785,41 @@ export function CohortForm({
             ventana.
           </p>
           <div className={styles.formGrid}>
-            <Input
+            <DateField
               label="Inicio de curso"
               name="fechaInicioCurso"
               error={fieldErrors.fechaInicioCurso}
-              disabled={isEditMode && courseStarted}
-              type="date"
               required={!isEditMode || datesSection}
-              max={maxDate}
               value={values.fechaInicioCurso}
-              onChange={(event) => updateField("fechaInicioCurso", event.target.value)}
+              onChange={(value) => updateField("fechaInicioCurso", value)}
+              disabled={isEditMode && courseStarted}
+              max={earliest(values.fechaFinCurso, maxDate)}
+              rangeStart={values.fechaInicioCurso}
+              rangeEnd={values.fechaFinCurso}
             />
-            <Input
+            <DateField
               label="Fin de curso"
               name="fechaFinCurso"
-              min={isEditMode && courseStarted ? initialValues?.fechaFinCurso : undefined}
-              type="date"
-              required={!isEditMode || datesSection}
-              max={maxDate}
               error={fieldErrors.fechaFinCurso}
+              required={!isEditMode || datesSection}
               value={values.fechaFinCurso}
-              onChange={(event) => updateField("fechaFinCurso", event.target.value)}
+              onChange={(value) => updateField("fechaFinCurso", value)}
+              min={latest(
+                values.fechaInicioCurso,
+                values.fechaInicioMatricula,
+                values.fechaFinMatricula,
+                isEditMode && courseStarted ? initialValues?.fechaFinCurso : undefined,
+              )}
+              max={maxDate}
+              reject={(value) => {
+                if (values.fechaInicioCurso && value < values.fechaInicioCurso)
+                  return "El fin de curso no puede ser anterior al inicio de curso.";
+                return values.fechaInicioMatricula && value < values.fechaInicioMatricula
+                  ? "El curso no puede terminar antes de que abra la matrícula."
+                  : null;
+              }}
+              rangeStart={values.fechaInicioCurso}
+              rangeEnd={values.fechaFinCurso}
             />
           </div>
         </fieldset>

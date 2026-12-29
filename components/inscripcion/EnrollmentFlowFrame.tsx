@@ -37,12 +37,15 @@ export function EnrollmentFlowFrame({
   total = 7,
   student = false,
   companion = true,
+  counter = true,
 }: {
   children: ReactNode;
   step?: number;
   total?: number;
   student?: boolean;
   companion?: boolean;
+  /** Se oculta cuando la pantalla ya trae su propio indicador de pasos. */
+  counter?: boolean;
 }) {
   return (
     <div className={styles.frame}>
@@ -86,10 +89,12 @@ export function EnrollmentFlowFrame({
           </aside>
         ) : null}
         <div className={styles.mobileIntro}>
-          <p>
-            Paso {Math.min(step, total)} de {total}
-            {!student ? " · unos 5 min" : ""}
-          </p>
+          {counter ? (
+            <p>
+              Paso {Math.min(step, total)} de {total}
+              {!student ? " · unos 5 min" : ""}
+            </p>
+          ) : null}
           {companion ? (
             <details>
               <summary>Qué sigue</summary>

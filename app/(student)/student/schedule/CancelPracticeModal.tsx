@@ -43,7 +43,12 @@ interface CancelPracticeModalProps {
   onCancelled: (result: CancelPracticeSlotResult) => void;
 }
 
-export function CancelPracticeModal({ slotId, preview, onClose, onCancelled }: CancelPracticeModalProps) {
+export function CancelPracticeModal({
+  slotId,
+  preview,
+  onClose,
+  onCancelled,
+}: CancelPracticeModalProps) {
   const [category, setCategory] = useState<CancellationCategory | "">("");
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -59,8 +64,14 @@ export function CancelPracticeModal({ slotId, preview, onClose, onCancelled }: C
     setFieldErrors({});
     setIsSubmitting(true);
     try {
-      const payload: CancelPracticeSlotInput = { motivoCategoria: category, motivoTexto: trimmedReason };
-      const result = await api.post<CancelPracticeSlotResult>(`/practice-slots/${slotId}/cancel`, payload);
+      const payload: CancelPracticeSlotInput = {
+        motivoCategoria: category,
+        motivoTexto: trimmedReason,
+      };
+      const result = await api.post<CancelPracticeSlotResult>(
+        `/practice-slots/${slotId}/cancel`,
+        payload,
+      );
       onCancelled(result);
     } catch (err) {
       if (err instanceof ApiError && err.status === 400) {
@@ -82,8 +93,20 @@ export function CancelPracticeModal({ slotId, preview, onClose, onCancelled }: C
   }
 
   return (
-    <Modal isOpen onClose={() => { if (!isSubmitting) onClose(); }} title="Avisar que no asistirás" className={styles.sheet}>
-      <form onSubmit={(event) => { void submit(event); }} className="flex flex-col gap-4">
+    <Modal
+      isOpen
+      onClose={() => {
+        if (!isSubmitting) onClose();
+      }}
+      title="Avisar que no asistirás"
+      className={styles.sheet}
+    >
+      <form
+        onSubmit={(event) => {
+          void submit(event);
+        }}
+        className="flex flex-col gap-4"
+      >
         <p className="text-sm text-text-secondary">
           Al confirmar, la hora quedará liberada para otros alumnos de tu cohorte.
         </p>
@@ -108,7 +131,9 @@ export function CancelPracticeModal({ slotId, preview, onClose, onCancelled }: C
         >
           <option value="">Selecciona un motivo</option>
           {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
+            <option key={value} value={value}>
+              {label}
+            </option>
           ))}
         </Select>
         <div>

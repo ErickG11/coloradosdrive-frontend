@@ -34,7 +34,8 @@ describe("Comprobantes de pago", () => {
     state([receipt]);
     render(<ReceiptList />);
     expect(mocks.useFetch).toHaveBeenCalledWith("/estudiantes/comprobantes");
-    expect(screen.getByText("CP-000007 · $180.50")).toBeInTheDocument();
+    expect(screen.getByText("$180.50")).toBeInTheDocument();
+    expect(screen.getByText("24 dic 2026 · Efectivo · CP-000007")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Descargar comprobante CP-000007" }));
     await waitFor(() => expect(mocks.download).toHaveBeenCalledWith("r1", "CP-000007", false));
   });

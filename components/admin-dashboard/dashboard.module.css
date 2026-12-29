@@ -477,11 +477,6 @@
   background: var(--color-brand-tint);
   color: var(--color-brand-ink);
 }
-.calendarGrid button[data-today="true"] {
-  font-weight: 750;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .calendarGrid button[data-selected="true"] {
   background: var(--color-brand-primary);
   color: white;

@@ -13,6 +13,8 @@ import { solicitudes, solicitudMessage } from "@/lib/api/solicitudes";
 import type { SolicitudSession } from "@/types/solicitud";
 import { applicantAge } from "./applicantValidation";
 import styles from "./inscripcion.module.css";
+import { DateField } from "@/components/ui/date/DateField";
+import { BIRTH_DATE_HINT, birthDateLimits } from "@/lib/utils/birthDate";
 export function DataStep({
   session,
   onSaved,
@@ -61,16 +63,8 @@ export function DataStep({
             [name]: validateApplicantValues(values, accept)[name] ?? "",
           }))
         }
-        error={name === "fechaNacimiento" ? birthError || undefined : errors[name]}
-        autoComplete={
-          name === "nombreCompleto"
-            ? "name"
-            : name === "telefono"
-              ? "tel"
-              : name === "fechaNacimiento"
-                ? "bday"
-                : "off"
-        }
+        error={errors[name]}
+        autoComplete={name === "nombreCompleto" ? "name" : name === "telefono" ? "tel" : "off"}
         maxLength={name.toLowerCase().includes("cedula") ? 10 : name === "telefono" ? 14 : 100}
         aria-describedby={name === "telefono" ? "phone-help" : undefined}
         inputMode={name.toLowerCase().includes("cedula") ? "numeric" : undefined}
@@ -136,7 +130,19 @@ export function DataStep({
         {field("cedula", "Cédula")}
         {field("nombreCompleto", "Nombre completo")}
         {field("telefono", "Teléfono (opcional)", "tel")}
-        {field("fechaNacimiento", "Fecha de nacimiento", "date")}
+        <DateField
+          name="fechaNacimiento"
+          label="Fecha de nacimiento"
+          value={values.fechaNacimiento}
+          error={birthError || undefined}
+          autoComplete="bday"
+          {...birthDateLimits()}
+          reject={(fechaNacimiento) =>
+            validateApplicantValues({ ...values, fechaNacimiento }, accept).fechaNacimiento ?? null
+          }
+          hint={BIRTH_DATE_HINT}
+          onChange={(value) => setValues((old) => ({ ...old, fechaNacimiento: value }))}
+        />
       </div>
       <p id="phone-help" className="text-sm text-text-secondary">
         Teléfono: 0991234567, 022345678 o +593991234567.
