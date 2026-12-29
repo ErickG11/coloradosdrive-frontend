@@ -325,7 +325,7 @@
   right: 0;
   z-index: 10;
   display: grid;
-  width: 240px;
+  width: min(19rem, 80vw);
   padding: 16px;
   gap: 8px;
   border: 1px solid var(--cohort-input-line);
@@ -334,12 +334,12 @@
   box-shadow: 0 12px 32px -12px rgb(0 0 0 / 40%);
 }
 .rangePopover input {
-  width: 100%;
+  width: 0;
   border: 1px solid var(--cohort-input-line);
   border-radius: 5px;
   padding: 8px;
 }
-.rangePopover button {
+.rangePopover > button {
   justify-self: end;
   padding: 6px 12px;
   color: var(--cohort-accent);
@@ -732,7 +732,7 @@
 .formGrid select {
   padding-right: 28px;
 }
-.formGrid input[type="date"] {
+.formGrid input[inputmode="numeric"][placeholder="dd/mm/aaaa"] {
   min-inline-size: 0;
   padding-right: 7px;
 }

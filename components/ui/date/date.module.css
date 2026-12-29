@@ -1,0 +1,137 @@
+.popover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  z-index: 60;
+  width: 20rem;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-elevated);
+  padding: 0.5rem;
+}
+.months {
+  position: relative;
+}
+.caption {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 44px;
+  padding-inline: 44px;
+}
+.dropdowns {
+  display: flex;
+  gap: 0.25rem;
+}
+.dropdownRoot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.dropdownRoot:focus-within {
+  outline: 2px solid var(--color-focus);
+}
+.dropdown {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  background: var(--color-bg-surface);
+}
+.nav {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.navButton {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  pointer-events: auto;
+}
+.navButton:hover {
+  background: var(--color-bg-sunken);
+}
+.navButton[aria-disabled="true"] {
+  opacity: 0.35;
+}
+.navButton svg {
+  width: 1rem;
+  height: 1rem;
+  fill: currentColor;
+}
+.grid {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+.weekday {
+  padding: 0.25rem 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+.day {
+  padding: 0;
+  text-align: center;
+}
+.dayButton {
+  width: 100%;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+}
+.dayButton:hover:not(:disabled) {
+  background: var(--color-bg-sunken);
+}
+.dayButton:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+.disabled .dayButton {
+  color: var(--color-text-disabled);
+  opacity: 0.45;
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+.between {
+  background: var(--color-brand-tint);
+}
+.edge .dayButton,
+.edge .dayButton:hover:not(:disabled) {
+  background: var(--color-brand-primary);
+  color: #fff;
+  font-weight: 600;
+  opacity: 1;
+  text-decoration: none;
+}
+.hidden {
+  visibility: hidden;
+}
+.captionLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.captionLabel svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  fill: currentColor;
+}

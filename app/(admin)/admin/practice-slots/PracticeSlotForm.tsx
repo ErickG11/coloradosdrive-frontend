@@ -13,22 +13,16 @@ import type {
   UserSummary,
 } from "@/types";
 import { useToast } from "@/components/ui/Toast";
+import { DateTimeField } from "@/components/ui/date/DateTimeField";
+import { guayaquilToIso, isoToGuayaquil } from "@/lib/utils/content";
+import { shortDate } from "@/lib/utils/shortDate";
 
 interface PracticeSlotFormValues {
   cohortId: string;
   instructorId: string;
-  /** Valor de <input type="datetime-local">, en hora local. */
+  /** «AAAA-MM-DDTHH:mm» en hora de Guayaquil, no la del navegador. */
   scheduledAt: string;
   durationMinutes: string;
-}
-
-function pad(value: number): string {
-  return String(value).padStart(2, "0");
-}
-
-function toDatetimeLocalValue(iso: string): string {
-  const date = new Date(iso);
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 function buildValues(slot: PracticeSlot | undefined, initialScheduledAt: string | undefined) {
@@ -36,14 +30,14 @@ function buildValues(slot: PracticeSlot | undefined, initialScheduledAt: string 
     return {
       cohortId: slot.cohortId,
       instructorId: slot.instructorId,
-      scheduledAt: toDatetimeLocalValue(slot.scheduledAt),
+      scheduledAt: isoToGuayaquil(slot.scheduledAt),
       durationMinutes: String(slot.durationMinutes),
     };
   }
   return {
     cohortId: "",
     instructorId: "",
-    scheduledAt: initialScheduledAt ? toDatetimeLocalValue(initialScheduledAt) : "",
+    scheduledAt: initialScheduledAt ? isoToGuayaquil(initialScheduledAt) : "",
     durationMinutes: "",
   };
 }
@@ -78,6 +72,8 @@ export function PracticeSlotForm({
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const cohort = cohorts.find((item) => item.id === values.cohortId);
+
   function updateField<K extends keyof PracticeSlotFormValues>(
     field: K,
     value: PracticeSlotFormValues[K],
@@ -91,7 +87,24 @@ export function PracticeSlotForm({
     setIsSubmitting(true);
 
     try {
-      const scheduledAt = new Date(values.scheduledAt).toISOString();
+      const iso = guayaquilToIso(values.scheduledAt);
+      if (!iso) {
+        setError("Elige la fecha y la hora de la franja.");
+        setIsSubmitting(false);
+        return;
+      }
+      // La fecha pudo elegirse antes que la cohorte (p. ej. desde el calendario).
+      const day = values.scheduledAt.slice(0, 10);
+      if (
+        cohort &&
+        values.scheduledAt !== buildValues(slot, undefined).scheduledAt &&
+        (day < cohort.fechaInicioCurso || day > cohort.fechaFinCurso)
+      ) {
+        setError("La fecha de la franja está fuera de las fechas del curso de la cohorte.");
+        setIsSubmitting(false);
+        return;
+      }
+      const scheduledAt = new Date(iso).toISOString();
       const saved = slot
         ? await api.patch<PracticeSlot>(`/practice-slots/${slot.id}`, {
             instructorId: values.instructorId,
@@ -157,14 +170,21 @@ export function PracticeSlotForm({
         ))}
       </Select>
 
-      <Input
+      <DateTimeField
         label="Fecha y hora"
         name="scheduledAt"
-        type="datetime-local"
         required
+        min={cohort ? `${cohort.fechaInicioCurso}T00:00` : undefined}
+        max={cohort ? `${cohort.fechaFinCurso}T23:59` : undefined}
         value={values.scheduledAt}
-        onChange={(event) => updateField("scheduledAt", event.target.value)}
+        onChange={(value) => updateField("scheduledAt", value)}
       />
+      {cohort ? (
+        <p className="text-sm text-text-secondary">
+          Solo fechas del curso: del {shortDate(cohort.fechaInicioCurso)} al{" "}
+          {shortDate(cohort.fechaFinCurso)}.
+        </p>
+      ) : null}
 
       <Input
         label="Duración (minutos)"

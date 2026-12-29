@@ -96,10 +96,7 @@ export function IdentityReviewPanel({
     (review.data.failedEmails ?? 0) > 0;
   if (!hayContenido) return null;
   return (
-    <section
-      className="my-4 grid gap-3 rounded-sm border p-4"
-      aria-label="Expediente"
-    >
+    <section className="my-4 grid gap-3 rounded-sm border p-4" aria-label="Expediente">
       {review.data.archivedAt ? (
         <p>Expediente archivado y enlazado al alumno. Se conserva la solicitud y su evidencia.</p>
       ) : null}

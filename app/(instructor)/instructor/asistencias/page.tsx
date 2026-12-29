@@ -9,6 +9,7 @@ import { InstructorIcon } from "../_components/InstructorVisuals";
 import { AttendanceBlock } from "./_components/AttendanceBlock";
 import { registrable, useAttendance } from "./useAttendance";
 import styles from "./attendance.module.css";
+import { DateRangeFields } from "@/components/ui/date/DateRangeFields";
 
 export default function AttendancePage() {
   return (
@@ -182,20 +183,10 @@ function AttendanceWorkspace() {
         </div>
         <fieldset disabled={state.busy} className={styles.dateFields}>
           <legend className="sr-only">Rango de fechas</legend>
-          <Input
-            label="Desde"
-            type="date"
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-            className="!min-h-11"
-          />
-          <span aria-hidden="true">–</span>
-          <Input
-            label="Hasta"
-            type="date"
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-            className="!min-h-11"
+          <DateRangeFields
+            maxDays={60}
+            start={{ label: "Desde", value: from, onChange: setFrom }}
+            end={{ label: "Hasta", value: to, onChange: setTo }}
           />
         </fieldset>
         <div role="group" aria-label="Atajos de fechas" className={styles.shortcuts}>

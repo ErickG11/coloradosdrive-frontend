@@ -176,7 +176,10 @@ describe("CohortsPage", () => {
       render(<CohortsPage />);
     }
 
-    async function cancelMarzo(user: ReturnType<typeof userEvent.setup>, reason = "Falta de cupos") {
+    async function cancelMarzo(
+      user: ReturnType<typeof userEvent.setup>,
+      reason = "Falta de cupos",
+    ) {
       await user.click(screen.getByRole("button", { name: "Cancelar cohorte Cohorte Marzo" }));
       await user.type(screen.getByLabelText("Motivo de cancelación"), reason);
       await user.click(screen.getByRole("button", { name: "Cancelar cohorte" }));
@@ -230,10 +233,9 @@ describe("CohortsPage", () => {
       const alert = await screen.findByRole("alert");
       expect(alert).toHaveTextContent(`COHORTE_CANCELACION_BLOQUEADA: ${message}`);
       expect(alert).toHaveTextContent("Alumnos afectados: 3.");
-      expect(within(alert).getByRole("link", { name: "Ver alumnos de esta cohorte" })).toHaveAttribute(
-        "href",
-        "/admin/students?cohortId=cohort-1",
-      );
+      expect(
+        within(alert).getByRole("link", { name: "Ver alumnos de esta cohorte" }),
+      ).toHaveAttribute("href", "/admin/students?cohortId=cohort-1");
       // Bloqueada: no se puede reintentar hasta resolver los alumnos.
       expect(screen.getByRole("button", { name: "Cancelar cohorte" })).toBeDisabled();
 

@@ -96,8 +96,8 @@ export function ReviewAndSend({
           const doc = documents.find((doc) => doc.tipo === tipo);
           return (
             <li
-              className={`flex flex-wrap items-center justify-between gap-3 rounded-sm border p-3 ${missing.includes(tipo) ? 'border-status-error bg-status-error-bg' : 'border-border'}`}
-              aria-describedby={missing.includes(tipo) ? 'submission-errors' : undefined}
+              className={`flex flex-wrap items-center justify-between gap-3 rounded-sm border p-3 ${missing.includes(tipo) ? "border-status-error bg-status-error-bg" : "border-border"}`}
+              aria-describedby={missing.includes(tipo) ? "submission-errors" : undefined}
               key={tipo}
             >
               <span>{label}</span>

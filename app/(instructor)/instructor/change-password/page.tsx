@@ -37,7 +37,9 @@ export default function InstructorChangePasswordPage() {
       // Primero se cierra la sesión local: así el botón hacia /login no
       // aparece mientras la cookie siga vigente (el redirect de /login lo
       // devolvería al panel).
-      await createClient().auth.signOut({ scope: "local" }).catch(() => undefined);
+      await createClient()
+        .auth.signOut({ scope: "local" })
+        .catch(() => undefined);
       setCompleted(true);
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.message : "No se pudo cambiar la contraseña.");
@@ -51,28 +53,55 @@ export default function InstructorChangePasswordPage() {
       {completed ? (
         <div className="flex flex-col gap-4">
           <p role="status">Contraseña actualizada. Inicia sesión con tu nueva contraseña.</p>
-          <Button onClick={() => { router.replace("/login"); router.refresh(); }}>
+          <Button
+            onClick={() => {
+              router.replace("/login");
+              router.refresh();
+            }}
+          >
             Iniciar sesión
           </Button>
         </div>
       ) : (
         <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
           <p>Para continuar, elige una contraseña de al menos 8 caracteres.</p>
-          <Input name="newPassword" label="Nueva contraseña" type="password" minLength={8}
-            maxLength={128} required autoComplete="new-password" value={password}
+          <Input
+            name="newPassword"
+            label="Nueva contraseña"
+            type="password"
+            minLength={8}
+            maxLength={128}
+            required
+            autoComplete="new-password"
+            value={password}
             onChange={(event) => {
               setPassword(event.target.value);
               setConfirmError(null);
-            }} />
-          <Input name="confirmPassword" label="Confirmar nueva contraseña" type="password"
-            minLength={8} maxLength={128} required autoComplete="new-password" value={confirm}
+            }}
+          />
+          <Input
+            name="confirmPassword"
+            label="Confirmar nueva contraseña"
+            type="password"
+            minLength={8}
+            maxLength={128}
+            required
+            autoComplete="new-password"
+            value={confirm}
             error={confirmError ?? undefined}
             onChange={(event) => {
               setConfirm(event.target.value);
               setConfirmError(null);
-            }} />
-          {error ? <p role="alert" className="text-sm text-accent-red">{error}</p> : null}
-          <Button type="submit" isLoading={busy}>Guardar contraseña</Button>
+            }}
+          />
+          {error ? (
+            <p role="alert" className="text-sm text-accent-red">
+              {error}
+            </p>
+          ) : null}
+          <Button type="submit" isLoading={busy}>
+            Guardar contraseña
+          </Button>
         </form>
       )}
     </Card>

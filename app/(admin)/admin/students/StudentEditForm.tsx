@@ -13,6 +13,8 @@ import {
   type StudentSaveResult,
 } from "@/lib/api/studentProfile";
 import type { StudentDetail } from "@/types";
+import { DateField } from "@/components/ui/date/DateField";
+import { BIRTH_DATE_HINT, birthDateError, birthDateLimits } from "@/lib/utils/birthDate";
 
 export function StudentEditForm({
   student,
@@ -89,21 +91,31 @@ export function StudentEditForm({
             setErrors((current) => ({ ...current, [field]: undefined }));
           },
         };
+        if (field === "fechaNacimiento")
+          return (
+            <DateField
+              key={field}
+              name={props.name}
+              label={props.label}
+              value={props.value}
+              error={props.error}
+              disabled={props.disabled}
+              {...birthDateLimits()}
+              reject={birthDateError}
+              hint={BIRTH_DATE_HINT}
+              onChange={(value) => {
+                setDraft((current) => ({ ...current, [field]: value }));
+                setErrors((current) => ({ ...current, [field]: undefined }));
+              }}
+            />
+          );
         return field === "direccion" ? (
           <Textarea key={field} {...props} />
         ) : (
           <Input
             key={field}
             {...props}
-            type={
-              field === "fechaNacimiento"
-                ? "date"
-                : field === "correo"
-                  ? "email"
-                  : field === "telefono"
-                    ? "tel"
-                    : "text"
-            }
+            type={field === "correo" ? "email" : field === "telefono" ? "tel" : "text"}
             required={["cedula", "nombreCompleto", "correo"].includes(field)}
             inputMode={field === "cedula" ? "numeric" : undefined}
           />

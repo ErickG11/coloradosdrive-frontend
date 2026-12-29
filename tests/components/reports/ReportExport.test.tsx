@@ -94,8 +94,8 @@ describe("Exportar reportes · quién lo ve", () => {
 describe("Exportar reportes · filtros", () => {
   it("parte del mes en curso y resume los filtros junto al botón", () => {
     renderPanel("admin");
-    expect(screen.getByLabelText("Desde")).toHaveValue("2026-11-01");
-    expect(screen.getByLabelText("Hasta")).toHaveValue("2026-11-15");
+    expect(screen.getByLabelText("Desde")).toHaveValue("01/11/2026");
+    expect(screen.getByLabelText("Hasta")).toHaveValue("15/11/2026");
     const summary = screen.getByLabelText("Filtros que se aplicarán al reporte");
     expect(summary).toHaveTextContent("Período:01/11/2026 al 15/11/2026");
     expect(summary).toHaveTextContent("Tipo de curso:Todos");
@@ -107,9 +107,9 @@ describe("Exportar reportes · filtros", () => {
     const user = userEvent.setup();
     renderPanel("admin");
     await user.clear(screen.getByLabelText("Desde"));
-    await user.type(screen.getByLabelText("Desde"), "2026-10-01");
+    await user.type(screen.getByLabelText("Desde"), "01/10/2026");
     await user.clear(screen.getByLabelText("Hasta"));
-    await user.type(screen.getByLabelText("Hasta"), "2026-10-31");
+    await user.type(screen.getByLabelText("Hasta"), "31/10/2026");
     await user.selectOptions(screen.getByLabelText("Tipo de curso"), "B");
     await user.selectOptions(screen.getByLabelText("Cohorte"), cohortB.id);
     await user.selectOptions(screen.getByLabelText("Reporte"), "finanzas");
@@ -149,16 +149,33 @@ describe("Exportar reportes · filtros", () => {
     ).toEqual(["Todas", "Livianos Ñ"]);
   });
 
+  it("un rango invertido recibido de fuera se señala y no se exporta", async () => {
+    const user = userEvent.setup();
+    render(
+      <ReportExport
+        today="2026-11-15"
+        role="admin"
+        defaultDesde="2026-11-10"
+        defaultHasta="2026-11-05"
+      />,
+    );
+    const desde = screen.getByLabelText("Desde");
+    expect(desde).toHaveAttribute("aria-invalid", "true");
+    expect(desde).toHaveAccessibleDescription(
+      "La fecha inicial no puede ser posterior a la fecha final.",
+    );
+    await exportAs(user, "PDF");
+    expect(mocks.download).not.toHaveBeenCalled();
+  });
+
   it("valida las fechas en el cliente, muestra el error junto al campo y no exporta", async () => {
     const user = userEvent.setup();
     renderPanel("admin");
     const desde = screen.getByLabelText("Desde");
     await user.clear(desde);
-    await user.type(desde, "2026-12-01");
+    await user.type(desde, "01/12/2026");
     expect(desde).toHaveAttribute("aria-invalid", "true");
-    expect(desde).toHaveAccessibleDescription(
-      "La fecha inicial no puede ser posterior a la fecha final.",
-    );
+    expect(desde).toHaveAccessibleDescription("No se permiten fechas posteriores al 15 nov 2026.");
     await exportAs(user, "PDF");
     expect(mocks.download).not.toHaveBeenCalled();
     expect(screen.getByText("Corrige las fechas antes de exportar.")).toBeInTheDocument();

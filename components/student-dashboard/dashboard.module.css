@@ -427,7 +427,10 @@
   box-shadow: var(--shadow-elevated);
   min-width: 0;
 }
-.roadSection, .indicators { min-width: 0; }
+.roadSection,
+.indicators {
+  min-width: 0;
+}
 .roadHeading {
   display: flex;
   justify-content: space-between;
@@ -526,7 +529,9 @@
   color: var(--color-text-secondary);
   font-size: 12px;
 }
-.roadMarkers i { font-style: normal; }
+.roadMarkers i {
+  font-style: normal;
+}
 .finishFlag {
   position: absolute;
   right: 0;
@@ -540,33 +545,102 @@
   display: block;
   width: 27px;
   height: 20px;
-  background: conic-gradient(var(--color-text-primary) 25%, var(--color-bg-surface-raised) 0 50%, var(--color-text-primary) 0 75%, var(--color-bg-surface-raised) 0);
+  background: conic-gradient(
+    var(--color-text-primary) 25%,
+    var(--color-bg-surface-raised) 0 50%,
+    var(--color-text-primary) 0 75%,
+    var(--color-bg-surface-raised) 0
+  );
   background-size: 10px 10px;
   border: 1px solid var(--color-text-secondary);
 }
-.finishFlag small { font-size: 12px; }
+.finishFlag small {
+  font-size: 12px;
+}
 .roadFronts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
   margin-top: 12px;
 }
-.roadFront { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
-.frontIcon { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 10px; background: var(--status-cancelled-bg); color: var(--status-cancelled-fg); }
-.frontIcon svg { width: 19px; height: 19px; }
-.roadFront[data-state="current"] .frontIcon { color: var(--status-in-progress-fg); background: var(--status-in-progress-bg); }
-.roadFront[data-state="complete"] .frontIcon { color: var(--status-confirmed-fg); background: var(--status-confirmed-bg); }
-.frontBody { flex: 1; min-width: 0; }
-.frontHeading { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
-.frontHeading strong { font-weight: 650; }
-.frontHeading span { flex: none; font-variant-numeric: tabular-nums; }
-.frontTrack { height: 8px; margin-top: 10px; border-radius: 99px; background: var(--color-bg-sunken); overflow: hidden; }
-.frontTrack span { display: block; height: 100%; width: var(--front-progress); border-radius: inherit; background: var(--status-cancelled-fg); animation: horizontalBarIn 600ms var(--dashboard-ease) var(--item-delay) both; transform-origin: left; }
-.roadFront[data-state="current"] .frontTrack span { background: var(--status-in-progress-fg); }
-.roadFront[data-state="complete"] .frontTrack span { background: var(--status-confirmed-fg); }
-.frontBody p { font-size: 12px; color: var(--color-text-secondary); margin-top: 8px; }
-.calculationBreakdown { margin-top: 8px; }
-.calculationBreakdown strong { color: var(--color-text-primary); }
+.roadFront {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.frontIcon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 10px;
+  background: var(--status-cancelled-bg);
+  color: var(--status-cancelled-fg);
+}
+.frontIcon svg {
+  width: 19px;
+  height: 19px;
+}
+.roadFront[data-state="current"] .frontIcon {
+  color: var(--status-in-progress-fg);
+  background: var(--status-in-progress-bg);
+}
+.roadFront[data-state="complete"] .frontIcon {
+  color: var(--status-confirmed-fg);
+  background: var(--status-confirmed-bg);
+}
+.frontBody {
+  flex: 1;
+  min-width: 0;
+}
+.frontHeading {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.frontHeading strong {
+  font-weight: 650;
+}
+.frontHeading span {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.frontTrack {
+  height: 8px;
+  margin-top: 10px;
+  border-radius: 99px;
+  background: var(--color-bg-sunken);
+  overflow: hidden;
+}
+.frontTrack span {
+  display: block;
+  height: 100%;
+  width: var(--front-progress);
+  border-radius: inherit;
+  background: var(--status-cancelled-fg);
+  animation: horizontalBarIn 600ms var(--dashboard-ease) var(--item-delay) both;
+  transform-origin: left;
+}
+.roadFront[data-state="current"] .frontTrack span {
+  background: var(--status-in-progress-fg);
+}
+.roadFront[data-state="complete"] .frontTrack span {
+  background: var(--status-confirmed-fg);
+}
+.frontBody p {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  margin-top: 8px;
+}
+.calculationBreakdown {
+  margin-top: 8px;
+}
+.calculationBreakdown strong {
+  color: var(--color-text-primary);
+}
 .calculation {
   margin-top: 24px;
   border-top: 1px solid var(--color-border);
@@ -781,7 +855,10 @@
 .smallRing small {
   font-size: 12px;
 }
-.subjectMetricLabel { color: var(--color-text-secondary); font-size: 12px; }
+.subjectMetricLabel {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
 .sectionHeading {
   margin-bottom: 24px;
 }
@@ -925,15 +1002,49 @@
   margin-block: 10px 30px;
   min-width: 0;
 }
-.bulletList { display: grid; gap: 18px; margin-block: 16px 30px; }
-.bullet { display: grid; gap: 8px; padding: 8px 0; }
-.bulletHeading { display: flex; justify-content: space-between; gap: 15px; font-size: 13px; }
-.bulletHeading span { min-width: 0; overflow-wrap: anywhere; }
-.bulletHeading strong { flex: none; font-variant-numeric: tabular-nums; }
-.bulletTrack { height: 12px; border-radius: 99px; background: var(--color-bg-sunken); overflow: hidden; }
-.bulletTrack span { display: block; height: 100%; background: var(--status-pending-review-fg); border-radius: inherit; }
-.bullet[data-passed="true"] .bulletTrack span { background: var(--status-confirmed-fg); }
-.bullet:focus-visible { outline: 2px solid var(--color-brand-ink); outline-offset: 3px; }
+.bulletList {
+  display: grid;
+  gap: 18px;
+  margin-block: 16px 30px;
+}
+.bullet {
+  display: grid;
+  gap: 8px;
+  padding: 8px 0;
+}
+.bulletHeading {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  font-size: 13px;
+}
+.bulletHeading span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bulletHeading strong {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.bulletTrack {
+  height: 12px;
+  border-radius: 99px;
+  background: var(--color-bg-sunken);
+  overflow: hidden;
+}
+.bulletTrack span {
+  display: block;
+  height: 100%;
+  background: var(--status-pending-review-fg);
+  border-radius: inherit;
+}
+.bullet[data-passed="true"] .bulletTrack span {
+  background: var(--status-confirmed-fg);
+}
+.bullet:focus-visible {
+  outline: 2px solid var(--color-brand-ink);
+  outline-offset: 3px;
+}
 .chartScroll {
   overflow-x: auto;
   overscroll-behavior-inline: contain;
@@ -1172,9 +1283,26 @@
   .showroom {
     mask-image: linear-gradient(180deg, transparent, black 22%, black 94%, transparent);
   }
-  .stageRoad { bottom: 100px; }
-  .hud { position: relative; inset: auto; display: flex; flex-wrap: wrap; gap: 8px; padding: 0 24px 18px; width: 100%; }
-  .hudPill, .hudPill[data-position] { position: static; animation: none; max-width: none; flex: 1; min-width: 150px; }
+  .stageRoad {
+    bottom: 100px;
+  }
+  .hud {
+    position: relative;
+    inset: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 24px 18px;
+    width: 100%;
+  }
+  .hudPill,
+  .hudPill[data-position] {
+    position: static;
+    animation: none;
+    max-width: none;
+    flex: 1;
+    min-width: 150px;
+  }
   .kpiGrid,
   .kpiGrid[data-count="3"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1242,8 +1370,23 @@
   .speedLines {
     display: none;
   }
-  .hud { position: relative; inset: auto; display: grid; grid-template-columns: 1fr; gap: 8px; width: 100%; padding: 0 18px 18px; }
-  .hudPill, .hudPill[data-position] { position: static; width: 100%; max-width: none; animation: none; padding: 8px 12px; }
+  .hud {
+    position: relative;
+    inset: auto;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    width: 100%;
+    padding: 0 18px 18px;
+  }
+  .hudPill,
+  .hudPill[data-position] {
+    position: static;
+    width: 100%;
+    max-width: none;
+    animation: none;
+    padding: 8px 12px;
+  }
   .stageRoad {
     height: 25px;
     bottom: 190px;
@@ -1285,7 +1428,10 @@
     height: 23px;
     width: 23px;
   }
-  .roadFronts { grid-template-columns: 1fr; gap: 16px; }
+  .roadFronts {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
   .kpiGrid,
   .kpiGrid[data-count="1"],
   .kpiGrid[data-count="2"],

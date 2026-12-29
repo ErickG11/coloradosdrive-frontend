@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { formatCents, parseCents, summarizePayment } from "@/app/(admin)/admin/enrollments/wizard/payment";
+import {
+  formatCents,
+  parseCents,
+  summarizePayment,
+} from "@/app/(admin)/admin/enrollments/wizard/payment";
 import type { CourseSelection } from "@/app/(admin)/admin/enrollments/wizard/wizardTypes";
 
 const course: CourseSelection = {

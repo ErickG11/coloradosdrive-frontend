@@ -1,4 +1,5 @@
 import { SCHOOL_TIME_ZONE } from "@/lib/utils/schoolTime";
+import { dateKey, toDate } from "@/components/ui/date/dateValue";
 
 // Límites de PLAUSIBILIDAD de la fecha de nacimiento (no son una regla legal).
 // Mismos valores y mensajes que utils/birthDate.ts del backend.
@@ -14,9 +15,8 @@ export const ENFORCE_LEGAL_MIN_AGE = false as boolean;
 
 // Un mensaje por caso, idénticos a los del servidor (utils/birthDate.ts del
 // backend). «Hoy» tiene 0 años: cae en el caso de menor de la edad mínima; solo
-// una fecha posterior a hoy dice «futura». El campo de fecha NO lleva min ni
-// max: el calendario deja elegir cualquier fecha y estos mensajes explican el
-// motivo del rechazo.
+// una fecha posterior a hoy dice «futura». El calendario bloquea las edades fuera
+// de rango y bajo el campo se muestra el motivo (ver birthDateLimits).
 export const BIRTH_DATE_MESSAGES = {
   invalida: "La fecha de nacimiento no es válida.",
   futura: "La fecha de nacimiento no puede ser futura.",
@@ -81,4 +81,23 @@ export function birthDateError(value: string, now: Date = new Date()): string | 
   if (age > BIRTH_AGE_MAX) return BIRTH_DATE_MESSAGES.edadMaxima;
   if (ENFORCE_LEGAL_MIN_AGE && age < LEGAL_MIN_AGE) return BIRTH_DATE_MESSAGES.edadLegal;
   return null;
+}
+
+export const BIRTH_DATE_HINT = `Edad permitida: de ${String(BIRTH_AGE_MIN)} a ${String(BIRTH_AGE_MAX)} años.`;
+
+/** Primera y última fecha de nacimiento aceptadas hoy en Guayaquil. */
+export function birthDateLimits(now: Date = new Date()): { min: string; max: string } {
+  const today = schoolToday(now);
+  const [year, monthDay] = [Number(today.slice(0, 4)), today.slice(5)];
+  // 29 de febrero: en años no bisiestos el límite cae el 28.
+  const shifted = (years: number) => {
+    const key = `${String(year - years)}-${monthDay}`;
+    return isRealDate(key) ? key : `${String(year - years)}-02-28`;
+  };
+  const oldest = toDate(shifted(BIRTH_AGE_MAX + 1));
+  oldest.setDate(oldest.getDate() + 1);
+  return {
+    min: dateKey(oldest),
+    max: shifted(ENFORCE_LEGAL_MIN_AGE ? LEGAL_MIN_AGE : BIRTH_AGE_MIN),
+  };
 }

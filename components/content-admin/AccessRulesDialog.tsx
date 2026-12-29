@@ -13,6 +13,7 @@ import {
   friendlyDate,
   ruleState,
   ruleToDraft,
+  isoToGuayaquil,
 } from "@/lib/utils/content";
 import type {
   AccessDraft,
@@ -28,6 +29,7 @@ import { AdminChip, ContentBanner, ContentTabs } from "./AdminContentUI";
 import { useDraftChecks } from "./AccessDraftPreview";
 import { useRequiredFields } from "./useRequiredFields";
 import styles from "./admin-content.module.css";
+import { DateTimeField } from "@/components/ui/date/DateTimeField";
 
 type Person = { id: string; nombreCompleto: string; cohortId: string };
 const empty: AccessDraft = {
@@ -86,6 +88,8 @@ function initialDraft(
       : "",
   };
 }
+const latestOf = (a: string, b: string) => (a > b ? a : b);
+
 export function AccessRulesDialog({
   scope,
   items,
@@ -179,7 +183,9 @@ export function AccessRulesDialog({
       next();
       return;
     }
-    if (!required.check([{ id: "access-extra", empty: scope.hasExams && draft.extra.trim() === "" }]))
+    if (
+      !required.check([{ id: "access-extra", empty: scope.hasExams && draft.extra.trim() === "" }])
+    )
       return;
     try {
       setPreview(buildAccessPayload(scope, draft));
@@ -207,11 +213,7 @@ export function AccessRulesDialog({
         .includes(search.trim().toLocaleLowerCase("es")) || person.id === draft.targetId,
   );
   const targetPhrase = (name: string | undefined) =>
-    !name
-      ? ""
-      : draft.targetType === "cohorte"
-        ? `la cohorte ${name}`
-        : `el alumno ${name}`;
+    !name ? "" : draft.targetType === "cohorte" ? `la cohorte ${name}` : `el alumno ${name}`;
   const targetName =
     draft.targetType === "cohorte"
       ? cohorts.find((c) => c.id === draft.targetId)?.nombre
@@ -238,7 +240,13 @@ export function AccessRulesDialog({
     <ContentBanner>
       <p>{draftNotice}</p>
       {onGoPublish ? (
-        <Button type="button" variant="secondary" size="sm" disabled={action.busy} onClick={onGoPublish}>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          disabled={action.busy}
+          onClick={onGoPublish}
+        >
           Ir a publicar
         </Button>
       ) : null}
@@ -392,19 +400,22 @@ export function AccessRulesDialog({
                 <section className={styles.ruleSection} aria-labelledby="access-when">
                   <h3 id="access-when">Cuándo</h3>
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <Input
+                    <DateTimeField
                       label="Disponible desde (opcional)"
-                      type="datetime-local"
                       value={draft.opens}
-                      onChange={(e) => setDraft({ ...draft, opens: e.target.value })}
+                      max={draft.enabled ? draft.closes || undefined : undefined}
+                      rangeStart={draft.opens}
+                      rangeEnd={draft.enabled ? draft.closes : undefined}
+                      onChange={(opens) => setDraft({ ...draft, opens })}
                     />
-                    <Input
+                    <DateTimeField
                       label="Disponible hasta (opcional)"
-                      aria-describedby="access-close-feedback"
-                      type="datetime-local"
                       disabled={!draft.enabled}
+                      min={latestOf(isoToGuayaquil(new Date().toISOString()), draft.opens)}
                       value={draft.enabled ? draft.closes : ""}
-                      onChange={(e) => setDraft({ ...draft, closes: e.target.value })}
+                      rangeStart={draft.opens}
+                      rangeEnd={draft.enabled ? draft.closes : undefined}
+                      onChange={(closes) => setDraft({ ...draft, closes })}
                     />
                   </div>
                   <p className={styles.helpText}>
@@ -421,8 +432,8 @@ export function AccessRulesDialog({
                   </div>
                   {!draft.enabled ? (
                     <p className="text-sm text-text-secondary">
-                      El bloqueo se aplicará sin fecha de cierre, aunque la habilitación anterior
-                      ya haya vencido.
+                      El bloqueo se aplicará sin fecha de cierre, aunque la habilitación anterior ya
+                      haya vencido.
                     </p>
                   ) : null}
                 </section>
@@ -582,7 +593,9 @@ export function AccessRulesDialog({
                         <td>
                           {rule.opens_at ? `Desde ${friendlyDate(rule.opens_at)}` : "Desde ahora"}
                           <br />
-                          {rule.closes_at ? `Hasta ${friendlyDate(rule.closes_at)}` : "Sin límite de fecha"}
+                          {rule.closes_at
+                            ? `Hasta ${friendlyDate(rule.closes_at)}`
+                            : "Sin límite de fecha"}
                         </td>
                         <td>
                           {rule.max_attempts ?? "Examen"} / +{rule.extra_minutes} min

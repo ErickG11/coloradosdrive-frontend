@@ -43,14 +43,10 @@ export default function PracticeSlotsPage() {
   // Solo hace falta para el selector del formulario de creación/edición;
   // la lista de franjas ya trae instructorName/studentName embebidos (ver
   // docs/adr/008 en el backend), no se resuelven nombres aparte acá.
-  const { data: instructors, error: instructorsError } = useFetch<UserSummary[]>(
-    "/users?rol=instructor",
-  );
+  const { data: instructors, error: instructorsError } =
+    useFetch<UserSummary[]>("/users?rol=instructor");
 
-  const slotsPath = useMemo(
-    () => buildSlotsPath(cohortId, instructorId),
-    [cohortId, instructorId],
-  );
+  const slotsPath = useMemo(() => buildSlotsPath(cohortId, instructorId), [cohortId, instructorId]);
   const {
     data: slots,
     isLoading: isLoadingSlots,

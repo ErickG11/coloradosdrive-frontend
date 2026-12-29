@@ -14,7 +14,10 @@ function Trigger({ text = "Solicitud actualizada", withAction = false }) {
     <button
       type="button"
       onClick={() =>
-        toast.success(text, withAction ? { action: { href: "/admin/solicitudes", label: "Ver" } } : undefined)
+        toast.success(
+          text,
+          withAction ? { action: { href: "/admin/solicitudes", label: "Ver" } } : undefined,
+        )
       }
     >
       Disparar

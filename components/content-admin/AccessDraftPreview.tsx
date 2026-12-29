@@ -20,9 +20,7 @@ export function useDraftChecks(draft: AccessDraft) {
   }
   return {
     past: Boolean(draft.enabled && closes && Date.parse(closes) <= sampledNow),
-    reversed: Boolean(
-      draft.enabled && opens && closes && Date.parse(closes) <= Date.parse(opens),
-    ),
+    reversed: Boolean(draft.enabled && opens && closes && Date.parse(closes) <= Date.parse(opens)),
     attempts:
       draft.attempts !== "" &&
       (!Number.isInteger(Number(draft.attempts)) ||

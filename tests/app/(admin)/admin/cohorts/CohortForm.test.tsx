@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithToast, toastTexts } from "@/tests/helpers/renderWithToast";
+import { addDays } from "@/components/ui/date/dateValue";
 
 import { CohortForm } from "@/app/(admin)/admin/cohorts/CohortForm";
 import { maxCohortDate } from "@/app/(admin)/admin/cohorts/cohortLimits";
@@ -225,15 +226,7 @@ describe("CohortForm", () => {
   it.each([
     [{ fechaFinMatricula: "2026-01-01" }, "Fin de matrícula"],
     [{ fechaFinCurso: "2026-02-01" }, "Fin de curso"],
-    [
-      {
-        fechaInicioMatricula: "2026-08-01",
-        fechaFinMatricula: "2026-08-25",
-        fechaInicioCurso: "2026-01-01",
-        fechaFinCurso: "2026-03-01",
-      },
-      "Fin de curso",
-    ],
+    [{ fechaInicioCurso: "2026-01-01", fechaFinCurso: "2026-01-20" }, "Fin de curso"],
     [{ fechaFinMatricula: "2026-01-01", fechaFinCurso: "2026-02-01" }, "Fin de matrícula"],
   ] as const)(
     "enfoca el primer error local de fechas con ARIA ya actualizado: %o",
@@ -306,7 +299,9 @@ describe("CohortForm", () => {
     await user.click(screen.getByRole("button", { name: "Crear cohorte" }));
     await screen.findByRole("alert");
 
-    fireEvent.change(screen.getByLabelText("Fin de curso"), { target: { value: EDIT_ENROLL_START } });
+    fireEvent.change(screen.getByLabelText("Fin de curso"), {
+      target: { value: EDIT_ENROLL_START },
+    });
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Fin de curso")).toHaveAttribute("aria-invalid", "false");
@@ -499,8 +494,11 @@ describe("CohortForm", () => {
         "Inicio de curso",
         "Fin de curso",
       ]) {
-        expect(screen.getByLabelText(label)).toHaveAttribute("type", "date");
-        expect(screen.getByLabelText(label)).toHaveAttribute("max", expected);
+        const field = screen.getByLabelText(label);
+        fireEvent.change(field, { target: { value: addDays(expected, 1) } });
+        expect(field).toHaveAttribute("aria-invalid", "true");
+        expect(screen.getByRole("alert")).toHaveTextContent("No se permiten fechas posteriores");
+        fireEvent.change(field, { target: { value: "" } });
       }
     });
 
@@ -637,9 +635,11 @@ describe("CohortForm", () => {
         expect(screen.getAllByText(message)).toHaveLength(1);
         const input = screen.getByLabelText(label);
         expect(input).toHaveAttribute("aria-invalid", "true");
-        expect(input).toHaveAttribute("aria-describedby", alert.id);
+        expect(input.getAttribute("aria-describedby")?.split(" ")).toContain(alert.id);
         await waitFor(() => expect(input).toHaveFocus());
-        expect(atFocus).toEqual([{ invalid: "true", describedBy: alert.id }]);
+        expect(atFocus).toEqual([
+          { invalid: "true", describedBy: expect.stringContaining(alert.id) },
+        ]);
         expect(pushMock).not.toHaveBeenCalled();
         expect(screen.getByRole("button", { name: "Crear cohorte" })).toBeEnabled();
       },
@@ -732,9 +732,7 @@ describe("CohortForm", () => {
 
       await user.click(screen.getByRole("button", { name: "Crear cohorte" }));
 
-      await waitFor(() =>
-        expect(pushMock).toHaveBeenCalledWith("/admin/cohorts"),
-      );
+      await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/admin/cohorts"));
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
       expect(screen.getByLabelText("Precio")).toHaveAttribute("aria-invalid", "false");
     });
@@ -833,17 +831,11 @@ describe("CohortForm", () => {
 
       fillRequiredFields();
       // Ventana de curso coherente (fin >= inicio) pero termina antes de la matrícula.
-      fireEvent.change(screen.getByLabelText("Inicio de matrícula"), {
-        target: { value: "2026-05-01" },
-      });
-      fireEvent.change(screen.getByLabelText("Fin de matrícula"), {
-        target: { value: "2026-05-20" },
-      });
       fireEvent.change(screen.getByLabelText("Inicio de curso"), {
-        target: { value: "2026-03-01" },
+        target: { value: "2026-01-10" },
       });
       fireEvent.change(screen.getByLabelText("Fin de curso"), {
-        target: { value: "2026-04-01" },
+        target: { value: "2026-01-20" },
       });
       await user.click(screen.getByRole("button", { name: "Crear cohorte" }));
 

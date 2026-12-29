@@ -61,7 +61,8 @@ export function StudentFilters({
     },
   ];
   function selectQuick(id: string) {
-    if (id === "all") onChange({
+    if (id === "all")
+      onChange({
         activo: "",
         pendienteCohorte: "",
         documentosPendientes: "",

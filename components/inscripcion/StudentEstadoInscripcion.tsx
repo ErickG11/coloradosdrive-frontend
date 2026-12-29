@@ -49,7 +49,9 @@ export function StudentEstadoInscripcion() {
       {data.cohorte ? (
         <p className="mt-2 text-sm">Tu curso ya tiene fechas asignadas.</p>
       ) : (
-        <p className="mt-2 text-sm">Tus fechas de curso están pendientes. La escuela te las asignará.</p>
+        <p className="mt-2 text-sm">
+          Tus fechas de curso están pendientes. La escuela te las asignará.
+        </p>
       )}
       {presencial ? (
         <p className="mt-2 text-sm">

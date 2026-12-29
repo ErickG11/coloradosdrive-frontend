@@ -9,6 +9,8 @@ import { parseCents } from "@/app/(admin)/admin/enrollments/wizard/payment";
 import type { InstallmentAccount } from "@/types/installments";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { dueDate, INSTALLMENT_LABEL, INSTALLMENT_TONE } from "./installmentFormat";
+import { DateField } from "@/components/ui/date/DateField";
+import { schoolToday } from "@/lib/utils/birthDate";
 
 interface Row {
   monto: string;
@@ -64,12 +66,12 @@ function ScheduleEditor({
             disabled={busy}
             onChange={(e) => change(index, { monto: e.target.value })}
           />
-          <Input
+          <DateField
             label={`Vencimiento de la cuota nueva ${index + 1}`}
-            type="date"
             value={row.vence}
+            min={schoolToday()}
             disabled={busy}
-            onChange={(e) => change(index, { vence: e.target.value })}
+            onChange={(vence) => change(index, { vence })}
           />
           <Button
             type="button"

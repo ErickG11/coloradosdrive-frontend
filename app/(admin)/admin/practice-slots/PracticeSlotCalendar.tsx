@@ -85,7 +85,12 @@ function DayCell({ day, slots, dimmed, compact, onSelectSlot, onSelectEmptyDay }
       </div>
       <div className="flex flex-col gap-1">
         {visibleSlots.map((slot) => (
-          <SlotChip key={slot.id} slot={slot} compact={compact} onClick={() => onSelectSlot(slot)} />
+          <SlotChip
+            key={slot.id}
+            slot={slot}
+            compact={compact}
+            onClick={() => onSelectSlot(slot)}
+          />
         ))}
       </div>
       {hiddenCount > 0 ? (

@@ -77,7 +77,10 @@ export function catalogSummary(catalog: StudentCatalog | null) {
     content: materials.length
       ? materialProgress(materials.filter((item) => item.completado).length, materials.length)
       : null,
-    materialCount: { done: materials.filter((item) => item.completado).length, total: materials.length },
+    materialCount: {
+      done: materials.filter((item) => item.completado).length,
+      total: materials.length,
+    },
     requiredMaterials: requiredMaterials.length
       ? {
           done: requiredMaterials.filter((item) => item.completado).length,
@@ -124,9 +127,11 @@ export function estimatedShares(fronts: number[]) {
   if (!fronts.length) return [];
   const exact = fronts.map((value) => Math.round(percent(value)) / fronts.length);
   const shares = exact.map(Math.floor);
-  const remaining = Math.round(exact.reduce((sum, value) => sum + value, 0)) -
+  const remaining =
+    Math.round(exact.reduce((sum, value) => sum + value, 0)) -
     shares.reduce((sum, value) => sum + value, 0);
-  const priority = exact.map((value, index) => ({ index, fraction: value - shares[index] }))
+  const priority = exact
+    .map((value, index) => ({ index, fraction: value - shares[index] }))
     .sort((a, b) => b.fraction - a.fraction || a.index - b.index);
   for (let index = 0; index < remaining; index++) shares[priority[index].index]++;
   return shares;
